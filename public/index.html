@@ -325,7 +325,7 @@ function render(){
  $('endbanner').classList.toggle('show',game.status==='finished');
  if(game.status==='finished'){$('endtitle').textContent=game.draw?t('drawn'):game.winner===seat?t('won'):t('lost');
   $('endscore').textContent=`${endCounts[seat]} ${t('cards')} – ${endCounts[1-seat]} ${t('cards')}`;}
- $('rematch').classList.toggle('hidden',!(game.status==='finished'&&mode==='online'));
+ $('rematch').classList.toggle('hidden',game.status!=='finished');$('rematch').textContent='▶ '+t('start')+' · '+t('rematch');
  const tb=$('table');tb.innerHTML='';
  for(const item of game.table){
    if(item.kind==='card')tb.appendChild(cardEl(item.card,selTable.has(item.id),()=>{toggleTable(item.id);}));
@@ -353,6 +353,10 @@ function syncParye(){
  const v=paryeValue();
  if(v&&v>=2&&v<=14)$('declared').value=String(v);
  $('parye').textContent=t('parye')+(v&&v<=14?' '+v:'');
+ const hand=(game&&game.hands[seat])||[];
+ const canKeep=!!v&&hand.some(c=>c&&c.id!==selCard&&rankValue(c.rank,true)===v);
+ $('parye').style.opacity=(!v||canKeep)?'1':'.55';
+ $('parye').title=(!v||canKeep)?'':(lang==='ht'?'Ou dwe kenbe yon kat ki vo '+v+' nan men w.':'You must keep a card worth '+v+'.');
 }
 async function doMove(move){
  try{
@@ -370,9 +374,16 @@ $('passok').onclick=()=>{seat=game.turn;passPending=false;$('pass').classList.ad
 function needCard(){if(!selCard){msg('⚠');return false;}return true;}
 $('capture').onclick=()=>needCard()&&doMove({type:'capture',cardId:selCard,tableIds:[...selTable]});
 $('trail').onclick=()=>needCard()&&doMove({type:'trail',cardId:selCard,tableIds:[]});
-$('parye').onclick=()=>{if(!needCard())return;if(selTable.size!==1){msg(lang==='ht'?'Chwazi yon sèl kat atè pou parye a.':'Select exactly one table card.');return;}const v=paryeValue();if(v)$('declared').value=String(v);doMove({type:'parye',cardId:selCard,tableIds:[...selTable],declaredValue:Number($('declared').value)});};
+$('parye').onclick=()=>{if(!needCard())return;if(selTable.size!==1){msg(lang==='ht'?'Chwazi yon sèl kat atè pou parye a.':'Select exactly one table card.');return;}const v=paryeValue();const hand=(game.hands[seat]||[]);if(v&&!hand.some(c=>c&&c.id!==selCard&&rankValue(c.rank,true)===v)){msg(lang==='ht'?'Ou pa ka parye '+v+': ou dwe kenbe yon kat ki vo '+v+' nan men w.':'You cannot build '+v+': keep a card worth '+v+'.');return;}if(v)$('declared').value=String(v);doMove({type:'parye',cardId:selCard,tableIds:[...selTable],declaredValue:Number($('declared').value)});};
 $('draw').onclick=async()=>{try{room=await api(room.drawOfferBy===1-seat?'acceptdraw':'offerdraw',{code:room.code});syncRoom();}catch(e){msg(e.message);}};
-$('rematch').onclick=async()=>{try{room=await api('requestrematch',{code:room.code});syncRoom();}catch(e){msg(e.message);}};
+$('rematch').onclick=async()=>{
+ if(mode==='online'){try{room=await api('requestrematch',{code:room.code});syncRoom();}catch(e){msg(e.message);}return;}
+ const score=game?[...game.matchScore]:[0,0],starter=game?1-game.starter:0;
+ selCard=null;selTable.clear();msg('');
+ game=L.newGame({dealOption:Number($('deal').value),starter,matchScore:score});
+ seat=mode==='local'?starter:0;showGame();render();
+ if(mode==='ai'&&game.status==='playing'&&game.turn===1){await new Promise(r=>setTimeout(r,650));game=L.applyMove(game,1,L.aiMove(game,1,Number($('level').value)));render();}
+};
 $('sendchat').onclick=async()=>{const text=$('chattext').value.trim();if(!text)return;try{room=await api('sendchat',{code:room.code,text});$('chattext').value='';syncRoom();}catch(e){msg(e.message);}};
 $('house').onclick=async()=>{
  if(mode==='online'&&room&&room.status==='playing'&&!confirm(t('leave')))return;
