@@ -1,0 +1,180 @@
+<!doctype html><html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kazino</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#062b20;color:#fff;padding:env(safe-area-inset-top) 12px 24px}
+header{display:flex;align-items:center;gap:10px;padding:14px 2px}h1{margin:0;color:#f5c542;letter-spacing:1px}
+button{border:0;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer;background:#f5c542;color:#062b20}
+button.ghost{background:#0a4030;color:#fff;border:1px solid #f5c542}button:disabled{opacity:.45}
+input,select{padding:11px;border-radius:10px;border:1px solid #2b7a5c;background:#fff;color:#111}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{flex:1}
+.card{background:#0a4030;border:1px solid #2b7a5c;border-radius:16px;padding:14px;margin:12px 0}
+.modes{display:grid;gap:10px}.mode{border:2px solid #2b7a5c;border-radius:16px;padding:16px;background:#083626;text-align:center;cursor:pointer}
+.mode.sel{border-color:#f5c542;background:#0d5138}.mode .start{margin-top:12px;display:none}.mode.sel .start{display:inline-block}
+.bar{display:flex;align-items:center;gap:10px;background:#0a4030;border:1px solid #2b7a5c;border-radius:14px;padding:8px 12px;margin:8px 0}
+.bar.turn{outline:3px solid #f5c542}.avatar{font-size:28px}.bar small{color:#bfe3d2}
+#table{min-height:190px;background:radial-gradient(circle,#12734f,#083626);border:2px solid #f5c542;border-radius:20px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
+.playing{width:58px;height:82px;background:#fff;color:#111;border-radius:9px;padding:5px;font-weight:800;cursor:pointer;position:relative;box-shadow:0 2px 6px #0008}
+.playing.red{color:#c0392b}.playing.sel{outline:4px solid #f5c542;transform:translateY(-6px)}
+.build{width:auto;min-width:74px;background:#fff8dc}.badge{position:absolute;top:-9px;right:-9px;background:#f5c542;color:#062b20;border-radius:999px;padding:2px 8px;font-size:13px}
+#hand{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#chatlog{max-height:150px;overflow:auto;background:#062b20;border-radius:10px;padding:8px;margin:8px 0}
+.hidden{display:none!important}.house{background:#f5c542;border-radius:50%;width:44px;height:44px;font-size:20px;padding:0}
+#msg{min-height:22px;color:#ffe08a;font-weight:700}label{display:block;margin:8px 0}
+</style></head><body>
+<header><button class="house hidden" id="house" title="Menu">⌂</button><h1>🂡 KAZINO</h1><span id="clock"></span></header>
+<nav class="tabs">
+<button data-tab="play" class="ghost">▶</button><button data-tab="profile" class="ghost" data-i="profile"></button>
+<button data-tab="settings" class="ghost" data-i="settings"></button><button data-tab="board" class="ghost" data-i="board"></button>
+<button data-tab="rules" class="ghost" data-i="rules"></button></nav>
+<div id="msg"></div>
+
+<section id="tab-play">
+ <div id="menu">
+  <div class="card">
+   <label><span data-i="name"></span> <input id="name" maxlength="24"></label>
+   <label><span data-i="deal"></span> <select id="deal"><option value="1">4 + 6</option><option value="2">8 + 6 + 6 + 6</option></select></label>
+   <label><span data-i="level"></span> <select id="level"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>
+  </div>
+  <div class="modes" id="modes">
+   <div class="mode sel" data-mode="ai"><div data-i="vsai"></div><button class="start">▶ <span data-i="start"></span></button></div>
+   <div class="mode" data-mode="local"><div data-i="local"></div><button class="start">▶ <span data-i="start"></span></button></div>
+   <div class="mode" data-mode="online"><div data-i="online"></div><button class="start">▶ <span data-i="start"></span></button></div>
+  </div>
+  <div class="card hidden" id="onlinepanel">
+   <div class="row"><button id="random" data-i="random"></button>
+   <input id="joincode" placeholder="CODE" maxlength="6" style="text-transform:uppercase">
+   <button id="join" class="ghost" data-i="join"></button></div>
+   <p id="roominfo"></p>
+  </div>
+ </div>
+ <div id="game" class="hidden">
+  <div class="bar" id="bar-top"></div>
+  <div class="row"><b id="matchscore"></b><span id="status"></span></div>
+  <div id="table"></div>
+  <div class="bar" id="bar-bottom"></div>
+  <div id="hand"></div>
+  <div class="row">
+   <button id="capture" data-i="capture"></button>
+   <button id="parye" class="ghost" data-i="parye"></button>
+   <select id="declared"></select>
+   <button id="trail" class="ghost" data-i="trail"></button>
+  </div>
+  <div class="row" style="margin-top:10px">
+   <button id="draw" class="ghost hidden" data-i="draw"></button>
+   <button id="rematch" class="hidden" data-i="rematch"></button>
+  </div>
+  <div id="chatbox" class="card hidden"><div id="chatlog"></div>
+   <div class="row"><input id="chattext" maxlength="200" style="flex:1"><button id="sendchat">➤</button></div></div>
+ </div>
+ <div id="pass" class="card hidden"><h2 id="passtext"></h2><button id="passok">OK</button></div>
+</section>
+
+<section id="tab-profile" class="hidden"><div class="card" id="profilebox"></div></section>
+<section id="tab-settings" class="hidden"><div class="card">
+ <label><span data-i="language"></span> <select id="lang"><option value="ht">Kreyòl</option><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select></label>
+ <label><span data-i="avatar"></span> <select id="avatar"><option>🂡</option><option>🦁</option><option>⭐</option><option>🔥</option><option>👑</option><option>🌴</option></select></label>
+ <label><span data-i="sound"></span> <input type="checkbox" id="sound" checked></label>
+ <label><span data-i="theme"></span> <select id="theme"><option value="#062b20">🟢</option><option value="#102a4c">🔵</option><option value="#3b1030">🟣</option><option value="#2b2b2b">⚫</option></select></label>
+</div></section>
+<section id="tab-board" class="hidden"><div class="card"><ol id="boardlist"></ol></div></section>
+<section id="tab-rules" class="hidden"><div class="card" id="rulesbox"></div></section>
+
+<script src="/logic.js"></script><script>
+const L=window.KazinoLogic,$=id=>document.getElementById(id);
+const I={
+ht:{profile:'Pwofil',settings:'Paramèt',board:'Klasman',rules:'Règ',name:'Non',deal:'Distribisyon',level:'Nivo òdinatè',vsai:'🤖 Kont òdinatè',local:'👥 2 jwè',online:'🌐 An liy',start:'Kòmanse',random:'Advèsè o aza',join:'Antre',capture:'Pran',parye:'Parye',trail:'Jete atè',draw:'Pwopoze match nul',rematch:'Rejwe',language:'Lang',avatar:'Avatar',sound:'Son',theme:'Koulè tab',yourturn:'Se tou pa w',wait:'Ap tann advèsè a…',waiting:'Ap tann yon advèsè. Kòd chanm lan:',won:'Ou genyen! 🎉',lost:'Ou pèdi',drawn:'Match nul',match:'Skò match la',cards:'kat',leave:'Ou sèten ou vle soti? Ou ap pèdi pati a.',pass:'Pase telefòn lan bay',rulesText:'Pran kat ki egal ak kat ou a, oswa plizyè kat ki fè valè l (dam 12 pran 7+5). Ou pa ka pran 6+6 ak dam. Yon pè pran sèlman ak kat ki egal la. Parye: mete yon kat sou yon kat atè, deklare total la, epi kenbe yon kat ki vo total la. Advèsè a ka pran parye a oswa transfòme l ak yon las. Ou pa ka ogmante pwòp parye w. Moun ki pran plis kat genyen; 26-26 se match nul. Dènye moun ki pran an ranmase kat ki rete yo.'},
+fr:{profile:'Profil',settings:'Paramètres',board:'Classement',rules:'Règles',name:'Nom',deal:'Distribution',level:'Niveau ordinateur',vsai:'🤖 Contre l’ordinateur',local:'👥 2 joueurs',online:'🌐 En ligne',start:'Commencer',random:'Adversaire aléatoire',join:'Rejoindre',capture:'Prendre',parye:'Parye (construire)',trail:'Poser',draw:'Proposer nul',rematch:'Rejouer',language:'Langue',avatar:'Avatar',sound:'Son',theme:'Couleur de table',yourturn:'À vous',wait:'En attente de l’adversaire…',waiting:'En attente d’un adversaire. Code :',won:'Vous gagnez ! 🎉',lost:'Vous perdez',drawn:'Match nul',match:'Score du match',cards:'cartes',leave:'Quitter ? Vous perdrez la partie.',pass:'Passez le téléphone à',rulesText:'Prenez une carte égale à la vôtre ou plusieurs cartes totalisant sa valeur (dame 12 prend 7+5), jamais 6+6. Une paire se prend seulement par la carte égale. Parye : posez une carte sur une carte de la table, déclarez le total et gardez une carte de cette valeur. L’adversaire peut prendre ou transformer avec un as. On ne peut pas augmenter sa propre construction. Le plus de cartes gagne ; 26-26 est nul. La dernière prise ramasse le reste.'},
+en:{profile:'Profile',settings:'Settings',board:'Leaderboard',rules:'Rules',name:'Name',deal:'Deal',level:'Computer level',vsai:'🤖 Vs computer',local:'👥 2 players',online:'🌐 Online',start:'Start',random:'Random opponent',join:'Join',capture:'Capture',parye:'Parye (build)',trail:'Trail',draw:'Offer draw',rematch:'Rematch',language:'Language',avatar:'Avatar',sound:'Sound',theme:'Table colour',yourturn:'Your turn',wait:'Waiting for opponent…',waiting:'Waiting for an opponent. Room code:',won:'You win! 🎉',lost:'You lose',drawn:'Draw',match:'Match score',cards:'cards',leave:'Leave? You will lose this game.',pass:'Pass the phone to',rulesText:'Capture a matching card, or several cards summing to yours (queen 12 takes 7+5), never 6+6. A pair is taken only by its matching card. Parye: place a card on a table card, declare the sum, and keep a card worth that sum. Opponent may capture or transform it with an ace. You cannot raise your own build. Most cards wins; 26-26 draws. Last capture sweeps the table.'},
+es:{profile:'Perfil',settings:'Ajustes',board:'Clasificación',rules:'Reglas',name:'Nombre',deal:'Reparto',level:'Nivel computadora',vsai:'🤖 Contra la computadora',local:'👥 2 jugadores',online:'🌐 En línea',start:'Empezar',random:'Rival aleatorio',join:'Entrar',capture:'Capturar',parye:'Parye (construir)',trail:'Dejar',draw:'Ofrecer empate',rematch:'Revancha',language:'Idioma',avatar:'Avatar',sound:'Sonido',theme:'Color de mesa',yourturn:'Tu turno',wait:'Esperando al rival…',waiting:'Esperando rival. Código:',won:'¡Ganaste! 🎉',lost:'Perdiste',drawn:'Empate',match:'Marcador',cards:'cartas',leave:'¿Salir? Perderás la partida.',pass:'Pasa el teléfono a',rulesText:'Captura una carta igual o varias que sumen tu valor (reina 12 toma 7+5), nunca 6+6. Un par solo se toma con su carta igual. Parye: pon una carta sobre otra, declara la suma y guarda una carta de ese valor. El rival puede capturar o transformar con un as. No puedes subir tu propia construcción. Gana quien tenga más cartas; 26-26 empata. La última captura recoge el resto.'}};
+let lang=localStorage.kazinoLang||'ht'; if(!I[lang])lang='ht';
+let token=localStorage.kazinoToken; if(!token){token='p'+Math.random().toString(36).slice(2)+Date.now();localStorage.kazinoToken=token;}
+$('name').value=localStorage.kazinoName||'';$('lang').value=lang;$('avatar').value=localStorage.kazinoAvatar||'🂡';
+let mode='ai',game=null,seat=0,names=['Ou','Advèsè'],selCard=null,selTable=new Set(),room=null,poll=null,profile=null,passPending=false;
+const t=k=>I[lang][k]||k;
+function applyLang(){document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('rulesbox').textContent=t('rulesText');document.documentElement.lang=lang;}
+function beep(f=660){if(!$('sound').checked)return;try{const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=.06;o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.12);}catch(e){}}
+function msg(s){$('msg').textContent=s||'';}
+async function api(action,body={}){const r=await fetch('/api/'+action,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({playerToken:token,name:$('name').value.trim()||'Jwè',avatar:$('avatar').value,language:lang,...body})});
+ const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);return j;}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=async()=>{['play','profile','settings','board','rules'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==b.dataset.tab));
+ if(b.dataset.tab==='board'){try{const j=await api('getleaderboard');$('boardlist').innerHTML=j.leaderboard.map(p=>`<li>${p.avatar} ${esc(p.name)} — ${p.rating} (${p.wins}W/${p.losses}L)</li>`).join('')||'—';}catch(e){msg(e.message);}}
+ if(b.dataset.tab==='profile'){try{profile=(await api('getprofile')).profile;renderProfile();}catch(e){msg(e.message);}}});
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderProfile(){$('profilebox').innerHTML=profile?`<div class="avatar">${profile.avatar}</div><h2>${esc(profile.name)}</h2><p>Elo: <b>${profile.rating}</b> · ${profile.wins}W / ${profile.losses}L / ${profile.draws}D</p>`:'';}
+$('lang').onchange=async()=>{lang=$('lang').value;localStorage.kazinoLang=lang;applyLang();render();try{await api('updateprofile');}catch(e){}};
+$('avatar').onchange=()=>{localStorage.kazinoAvatar=$('avatar').value;};
+$('theme').onchange=()=>document.body.style.background=$('theme').value;
+$('name').onchange=()=>localStorage.kazinoName=$('name').value;
+for(let v=2;v<=14;v++){const o=document.createElement('option');o.value=v;o.textContent=v;$('declared').appendChild(o);}
+document.querySelectorAll('.mode').forEach(m=>{m.onclick=e=>{mode=m.dataset.mode;document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('sel',x===m));
+ $('onlinepanel').classList.toggle('hidden',mode!=='online');
+ if(e.target.closest('.start'))startMode();};});
+function showGame(){$('menu').classList.add('hidden');$('game').classList.remove('hidden');$('house').classList.remove('hidden');
+ $('chatbox').classList.toggle('hidden',mode!=='online');$('draw').classList.toggle('hidden',mode!=='online');}
+async function startMode(){
+ names=[$('name').value.trim()||'Jwè',mode==='ai'?'🤖':'Jwè 2'];seat=0;selCard=null;selTable.clear();
+ if(mode==='online'){try{room=await api('createroom',{dealOption:Number($('deal').value)});seat=room.seat;$('roominfo').textContent=t('waiting')+' '+room.code;showGame();syncRoom();startPoll();}catch(e){msg(e.message);}return;}
+ game=L.newGame({dealOption:Number($('deal').value)});showGame();render();
+}
+$('random').onclick=async()=>{try{room=await api('findmatch',{dealOption:Number($('deal').value)});seat=room.seat;mode='online';showGame();syncRoom();startPoll();}catch(e){msg(e.message);}};
+$('join').onclick=async()=>{try{room=await api('joinroom',{code:$('joincode').value.trim().toUpperCase()});seat=room.seat;mode='online';showGame();syncRoom();startPoll();}catch(e){msg(e.message);}};
+function startPoll(){clearInterval(poll);poll=setInterval(async()=>{if(!room)return;try{room=await api('getroomstate',{code:room.code});syncRoom();}catch(e){}},1500);}
+function syncRoom(){if(!room)return;game=room.game;names=room.players.map(p=>p?p.name:'…');
+ if(room.status==='waiting'){$('status').textContent=t('waiting')+' '+room.code;}
+ $('chatlog').innerHTML=room.chat.map(c=>`<div><b>${esc(c.name)}:</b> ${esc(c.text)}</div>`).join('');
+ $('chatlog').scrollTop=1e6;render();}
+function cardEl(c,sel,onclick){const d=document.createElement('div');d.className='playing'+(('♥♦'.includes(c.suit))?' red':'')+(sel?' sel':'');
+ d.innerHTML=`<div>${c.rank}${c.suit}</div><div style="font-size:26px;text-align:center">${c.suit}</div>`;d.onclick=onclick;return d;}
+function bar(el,p,idx){const counts=game?(game.capturedCounts||game.captured.map(c=>c.length)):[0,0];
+ el.className='bar'+(game&&game.status==='playing'&&game.turn===idx?' turn':'');
+ el.innerHTML=`<span class="avatar">${idx===seat?$('avatar').value:'🂡'}</span><b>${esc(names[idx]||'')}</b><small>${counts[idx]} ${t('cards')}${room&&room.players[idx]?' · Elo '+room.players[idx].rating:''}</small>`;}
+function render(){
+ if(!game){$('table').innerHTML='';$('hand').innerHTML='';return;}
+ bar($('bar-top'),null,1-seat);bar($('bar-bottom'),null,seat);
+ $('matchscore').textContent=`${t('match')}: ${game.matchScore[seat]} – ${game.matchScore[1-seat]}`;
+ const mine=game.status==='playing'&&game.turn===seat;
+ $('status').textContent=game.status==='finished'?(game.draw?t('drawn'):game.winner===seat?t('won'):t('lost')):(mine?t('yourturn'):t('wait'));
+ $('rematch').classList.toggle('hidden',!(game.status==='finished'&&mode==='online'));
+ const tb=$('table');tb.innerHTML='';
+ for(const item of game.table){
+   if(item.kind==='card')tb.appendChild(cardEl(item.card,selTable.has(item.id),()=>{toggleTable(item.id);}));
+   else{const d=document.createElement('div');d.className='playing build'+(selTable.has(item.id)?' sel':'');
+     d.innerHTML=item.cards.map(c=>`<span class="${'♥♦'.includes(c.suit)?'red':''}">${c.rank}${c.suit}</span>`).join(' ')+`<span class="badge">${item.value}${item.pair?' ⧉':''}</span>`;
+     d.onclick=()=>toggleTable(item.id);tb.appendChild(d);}
+ }
+ const hd=$('hand');hd.innerHTML='';
+ const myHand=game.hands[seat]||[];
+ myHand.filter(Boolean).forEach(c=>hd.appendChild(cardEl(c,selCard===c.id,()=>{selCard=selCard===c.id?null:c.id;render();})));
+}
+function toggleTable(id){selTable.has(id)?selTable.delete(id):selTable.add(id);render();}
+async function doMove(move){
+ try{
+  if(mode==='online'){room=await api('makemove',{code:room.code,move});syncRoom();}
+  else{game=L.applyMove(game,seat,move);beep();
+   if(mode==='ai'&&game.status==='playing'){render();await new Promise(r=>setTimeout(r,650));
+     game=L.applyMove(game,1,L.aiMove(game,1,Number($('level').value)));beep(440);}
+   if(mode==='local'&&game.status==='playing'){passPending=true;$('game').classList.add('hidden');$('pass').classList.remove('hidden');
+     $('passtext').textContent=t('pass')+' '+names[game.turn];}
+  }
+  selCard=null;selTable.clear();msg('');render();
+ }catch(e){msg(e.message);}
+}
+$('passok').onclick=()=>{seat=game.turn;passPending=false;$('pass').classList.add('hidden');$('game').classList.remove('hidden');render();};
+function needCard(){if(!selCard){msg('⚠');return false;}return true;}
+$('capture').onclick=()=>needCard()&&doMove({type:'capture',cardId:selCard,tableIds:[...selTable]});
+$('trail').onclick=()=>needCard()&&doMove({type:'trail',cardId:selCard,tableIds:[]});
+$('parye').onclick=()=>needCard()&&doMove({type:'parye',cardId:selCard,tableIds:[...selTable],declaredValue:Number($('declared').value)});
+$('draw').onclick=async()=>{try{room=await api(room.drawOfferBy===1-seat?'acceptdraw':'offerdraw',{code:room.code});syncRoom();}catch(e){msg(e.message);}};
+$('rematch').onclick=async()=>{try{room=await api('requestrematch',{code:room.code});syncRoom();}catch(e){msg(e.message);}};
+$('sendchat').onclick=async()=>{const text=$('chattext').value.trim();if(!text)return;try{room=await api('sendchat',{code:room.code,text});$('chattext').value='';syncRoom();}catch(e){msg(e.message);}};
+$('house').onclick=async()=>{
+ if(mode==='online'&&room&&room.status==='playing'&&!confirm(t('leave')))return;
+ if(mode==='online'&&room){try{await api('leaveroom',{code:room.code});}catch(e){}room=null;clearInterval(poll);}
+ game=null;seat=0;$('game').classList.add('hidden');$('pass').classList.add('hidden');$('menu').classList.remove('hidden');$('house').classList.add('hidden');msg('');};
+setInterval(()=>{ // 60s clock
+ if(!game||game.status!=='playing'){$('clock').textContent='';return;}
+ const s=Math.max(0,Math.ceil((game.deadline-Date.now())/1000));$('clock').textContent='⏱ '+s;
+ if(s===0&&mode!=='online'){game=L.forfeit(game,game.turn,'timeout');render();}
+},500);
+applyLang();
+api('getprofile').then(j=>{profile=j.profile;if(profile.language&&!localStorage.kazinoLang){lang=profile.language;$('lang').value=lang;applyLang();}renderProfile();}).catch(()=>{});
+</script></body></html>

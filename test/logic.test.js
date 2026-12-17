@@ -1,0 +1,56 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert');
+const L=require('../src/logic');
+const C=(rank,suit='♠')=>({id:rank+suit,suit,rank});
+function state(hands,table){return{status:'playing',dealOption:1,starter:0,turn:0,deck:[],hands,table:table.map((c,i)=>c.kind?c:{id:'t'+i,kind:'card',card:c}),captured:[[],[]],lastCapture:null,round:1,winner:null,draw:false,matchScore:[0,0],moveCount:0,deadline:Date.now()+60000};}
+test('deal options use 52 cards',()=>{
+ for(const opt of [1,2]){const g=L.newGame({dealOption:opt});const n=g.deck.length+g.hands.flat().length+g.table.length;assert.equal(n,52);}
+ const g1=L.newGame({dealOption:1});assert.equal(g1.table.length,4);assert.deepEqual(g1.hands.map(h=>h.length),[6,6]);
+ const g2=L.newGame({dealOption:2});assert.equal(g2.table.length,0);assert.deepEqual(g2.hands.map(h=>h.length),[8,8]);
+});
+test('multi-group capture 9 takes 5+4 and loose 9',()=>{
+ const st=state([[C('9')],[]],[C('5'),C('4','♥'),C('9','♥')]);
+ const out=L.applyMove(st,0,{type:'capture',cardId:'9♠',tableIds:['t0','t1','t2']});
+ assert.equal(out.captured[0].length,4);assert.equal(out.table.length,0);
+});
+test('queen cannot take 6+6, pair taken by matching 7',()=>{
+ assert.equal(L.canPartition([C('6'),C('6','♥')],12),false);
+ const st=state([[C('7')],[]],[C('7','♥'),C('7','♦')]);
+ const out=L.applyMove(st,0,{type:'capture',cardId:'7♠',tableIds:['t0','t1']});
+ assert.equal(out.captured[0].length,3);
+});
+test('parye sum, keep-card rule, ace transform, no self-raise, equal keeps value',()=>{
+ let st=state([[C('9'),C('K')],[C('A'),C('Q')]], [C('4')]);
+ st=L.applyMove(st,0,{type:'parye',cardId:'9♠',tableIds:['t0'],declaredValue:13});
+ assert.equal(st.table[0].value,13);
+ // opponent ace transforms 13->14 keeping... opponent has Q only after ace: needs 14 keeper -> use second ace
+ st.hands[1]=[C('A'),C('A','♥')];
+ st=L.applyMove(st,1,{type:'parye',cardId:'A♠',tableIds:['t0'],declaredValue:14});
+ assert.equal(st.table[0].value,14);assert.equal(st.table[0].owner,1);
+ assert.throws(()=>L.applyMove({...st,turn:1,hands:[st.hands[0],[C('A','♦'),C('A','♣')]]},1,{type:'parye',cardId:'A♦',tableIds:['t0'],declaredValue:14}),/own build/);
+ // equal card keeps 12
+ let st2=state([[C('9'),C('Q')],[C('Q','♥'),C('Q','♦')]], [C('3')]);
+ st2=L.applyMove(st2,0,{type:'parye',cardId:'9♠',tableIds:['t0'],declaredValue:12});
+ st2=L.applyMove(st2,1,{type:'parye',cardId:'Q♥',tableIds:['t0'],declaredValue:12});
+ assert.equal(st2.table[0].value,12);
+});
+test('pair-build cannot be raised and needs matching capture',()=>{
+ let st=state([[C('7'),C('7','♣')],[C('A'),C('A','♥')]], [C('7','♥')]);
+ st=L.applyMove(st,0,{type:'parye',cardId:'7♠',tableIds:['t0'],declaredValue:7});
+ assert.equal(st.table[0].pair,true);
+ assert.throws(()=>L.applyMove(st,1,{type:'parye',cardId:'A♠',tableIds:['t0'],declaredValue:8}),/pair/);
+ st=L.applyMove(st,1,{type:'trail',cardId:'A♠',tableIds:[]});
+ st=L.applyMove(st,0,{type:'capture',cardId:'7♣',tableIds:['t0']});
+ assert.equal(st.captured[0].length,3);
+});
+test('ace builds on jack to 12 keeping queen',()=>{
+ const st=state([[C('A'),C('Q')],[]],[C('J')]);
+ const out=L.applyMove(st,0,{type:'parye',cardId:'A♠',tableIds:['t0'],declaredValue:12});
+ assert.equal(out.table[0].value,12);
+});
+test('full AI game finishes, 52 captured, match score',()=>{
+ let g=L.newGame({dealOption:2});let guard=0;
+ while(g.status==='playing'&&guard++<200){g=L.applyMove(g,g.turn,L.aiMove(g,g.turn,3));}
+ assert.equal(g.status,'finished');assert.equal(g.captured[0].length+g.captured[1].length,52);
+});
+test('elo 1000 vs 1000',()=>assert.deepEqual(L.elo(1000,1000,1),[1016,984]));
