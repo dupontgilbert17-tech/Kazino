@@ -27,7 +27,19 @@ test('parye sum, keep-card rule, ace transform, no self-raise, equal keeps value
  st.hands[1]=[C('A'),C('A','♥')];
  st=L.applyMove(st,1,{type:'parye',cardId:'A♠',tableIds:['t0'],declaredValue:14});
  assert.equal(st.table[0].value,14);assert.equal(st.table[0].owner,1);
- assert.throws(()=>L.applyMove({...st,turn:1,hands:[st.hands[0],[C('A','♦'),C('A','♣')]]},1,{type:'parye',cardId:'A♦',tableIds:['t0'],declaredValue:14}),/own build/);
+ // owner cannot transform own 13->14 with an ace
+ let own13=state([[C('A'),C('A','♥')],[]],[{id:'t0',kind:'build',cards:[C('9'),C('4','♥')],value:13,owner:0,pair:false}]);
+ assert.throws(()=>L.applyMove(own13,0,{type:'parye',cardId:'A♠',tableIds:['t0'],declaredValue:14}),/own build/);
+ // 10-build rule: opponent ace transforms 10->11 keeping jack; owner ace cannot; owner equal 10 stays 10
+ const build10=()=>({id:'t0',kind:'build',cards:[C('6'),C('4','♥')],value:10,owner:0,pair:false});
+ let opp10=state([[],[C('A'),C('J')]], [build10()]); opp10.turn=1;
+ opp10=L.applyMove(opp10,1,{type:'parye',cardId:'A♠',tableIds:['t0'],declaredValue:11});
+ assert.equal(opp10.table[0].value,11);assert.equal(opp10.table[0].owner,1);
+ let ownAce10=state([[C('A'),C('J')],[]], [build10()]);
+ assert.throws(()=>L.applyMove(ownAce10,0,{type:'parye',cardId:'A♠',tableIds:['t0'],declaredValue:11}),/own build/);
+ let ownEqual10=state([[C('10'),C('10','♥')],[]], [build10()]);
+ ownEqual10=L.applyMove(ownEqual10,0,{type:'parye',cardId:'10♠',tableIds:['t0'],declaredValue:10});
+ assert.equal(ownEqual10.table[0].value,10);assert.equal(ownEqual10.table[0].owner,0);assert.equal(ownEqual10.table[0].cards.length,3);
  // equal card keeps 12
  let st2=state([[C('9'),C('Q')],[C('Q','♥'),C('Q','♦')]], [C('3')]);
  st2=L.applyMove(st2,0,{type:'parye',cardId:'9♠',tableIds:['t0'],declaredValue:12});

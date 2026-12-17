@@ -80,10 +80,10 @@
         }
       } else {
         if(target.pair) throw err('BAD_PARYE','A pair build cannot be raised');
-        if(target.owner===player) throw err('BAD_PARYE','You cannot raise your own build');
+        if(target.owner===player&&hv!==target.value) throw err('BAD_PARYE','You cannot raise your own build');
         let value;
-        if(hv===target.value) value=target.value;              // equal card keeps value (12+Q stays 12)
-        else if(card.rank==='A') value=target.value+1;          // ace transforms/raises by 1
+        if(hv===target.value) value=target.value;              // equal card keeps value (10+10 stays 10, 12+Q stays 12)
+        else if(card.rank==='A') value=target.value+1;          // opponent ace transforms/raises by 1
         else throw err('BAD_PARYE','Only an ace or an equal card can transform a build');
         if(declared!==value||value>14) throw err('BAD_PARYE','Declared value does not match');
         build={...target,cards:[...target.cards,card],value,owner:player};
