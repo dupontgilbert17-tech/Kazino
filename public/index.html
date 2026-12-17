@@ -138,7 +138,12 @@ label{display:block;margin:8px 0}
 .action-row button,.action-row select{width:100%;padding-left:5px;padding-right:5px}
 .secondary-row{margin-top:10px}
 .secondary-row button{flex:1}
-#chatlog{max-height:150px;overflow:auto;background:#052e20;border:1px solid #2b9a70;border-radius:12px;padding:9px;margin:8px 0}
+.chat-toggle{position:relative;flex:0 0 auto;padding:9px 14px;border-radius:999px;white-space:nowrap}
+.chat-badge{position:absolute;top:-8px;right:-7px;min-width:22px;height:22px;padding:0 5px;display:grid;place-items:center;border-radius:999px;background:#d7263d;color:#fff;border:2px solid #fff;font-size:12px;font-weight:950;box-shadow:0 4px 10px #0008}
+#chatbox{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);width:min(536px,calc(100vw - 24px));max-height:min(72dvh,560px);z-index:50;margin:0;display:flex;flex-direction:column;box-shadow:0 24px 60px #000c,inset 0 1px #ffffff24}
+.chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:18px;font-weight:950;color:#ffe9a0}
+.chat-head button{width:40px;height:40px;padding:0;border-radius:50%;font-size:20px;line-height:1}
+#chatlog{flex:1;min-height:120px;max-height:45dvh;overflow:auto;background:#052e20;border:1px solid #2b9a70;border-radius:12px;padding:9px;margin:10px 0;line-height:1.45}
 #chatbox .row{display:grid;grid-template-columns:1fr 54px}
 #rematch{margin-top:10px;font-size:17px;padding:12px 22px}.end-banner{position:absolute;inset:0;z-index:6;display:none;place-items:center;text-align:center;padding:10px;background:radial-gradient(circle,#073b29d9,#041f17e8)}
 .end-banner.show{display:grid}
@@ -166,6 +171,7 @@ label{display:block;margin:8px 0}
  .action-row{grid-template-columns:1.1fr 1fr 56px 1fr;gap:6px}
  .action-row button{font-size:13px}
  .bar small{display:none}
+ .score-row{gap:6px}#matchscore{font-size:12px}#status{font-size:13px}.chat-toggle{padding:8px 10px;font-size:13px}
 }
 
 /* One-screen home/menu: viewport-height-aware compaction.
@@ -303,7 +309,7 @@ body:has(#tab-play:not(.hidden) #menu:not(.hidden)) #tab-play{flex:1;min-height:
  <div id="game" class="hidden">
   <div class="bar" id="bar-top"></div>
   <div class="opp-fan" id="oppfan" aria-hidden="true"></div>
-  <div class="score-row"><b id="matchscore"></b><span id="status"></span></div>
+  <div class="score-row"><b id="matchscore"></b><button type="button" id="chattoggle" class="chat-toggle hidden" aria-expanded="false" aria-controls="chatbox"><span data-i="chat"></span><span id="chatbadge" class="chat-badge hidden">0</span></button><span id="status"></span></div>
   <div class="stage">
    <div class="deckbox" aria-hidden="true"><div class="deck-stack"></div><span id="deckcount">52</span></div>
    <div id="table"></div>
@@ -320,7 +326,7 @@ body:has(#tab-play:not(.hidden) #menu:not(.hidden)) #tab-play{flex:1;min-height:
   <div class="row secondary-row">
    <button id="draw" class="ghost hidden" data-i="draw"></button>
   </div>
-  <div id="chatbox" class="card hidden"><div id="chatlog"></div>
+  <div id="chatbox" class="card hidden" role="dialog" aria-label="Chat"><div class="chat-head"><span data-i="chat"></span><button type="button" id="closechat" class="ghost" aria-label="Close">×</button></div><div id="chatlog"></div>
    <div class="row"><input id="chattext" maxlength="200" style="flex:1"><button id="sendchat">➤</button></div></div>
  </div>
  <div id="pass" class="card hidden"><div class="pass-backs" aria-hidden="true"><span></span><span></span><span></span></div><h2 id="passtext"></h2><button id="passok">OK</button></div>
@@ -345,16 +351,16 @@ body:has(#tab-play:not(.hidden) #menu:not(.hidden)) #tab-play{flex:1;min-height:
 <script src="/logic.js"></script><script>
 const L=window.KazinoLogic,$=id=>document.getElementById(id);
 const I={
-ht:{photo:'📷 Foto',choosePhoto:'📷 Chwazi foto',removePhoto:'Retire foto',photoError:'Foto a pa mache. Chwazi yon lòt foto.',profile:'Pwofil',settings:'Paramèt',board:'Klasman',rules:'Règ',name:'Non',deal:'Distribisyon',level:'Nivo òdinatè',vsai:'🤖 Kont òdinatè',local:'👥 2 jwè',online:'🌐 An liy',start:'Kòmanse',random:'Advèsè o aza',join:'Antre',capture:'Pran',parye:'Parye',trail:'Jete atè',draw:'Pwopoze match nul',rematch:'Rejwe',language:'Lang',avatar:'Avatar',sound:'Son',theme:'Koulè tab',yourturn:'Se tou pa w',wait:'Ap tann advèsè a…',waiting:'Ap tann yon advèsè. Kòd chanm lan:',won:'Ou genyen! 🎉',lost:'Ou pèdi',drawn:'Match nul',match:'Skò match la',cards:'kat',leave:'Ou sèten ou vle soti? Ou ap pèdi pati a.',pass:'Pase telefòn lan bay',rulesText:'Pran kat ki egal ak kat ou a, oswa plizyè kat ki fè valè l (dam 12 pran 7+5). Ou pa ka pran 6+6 ak dam. Yon pè pran sèlman ak kat ki egal la. Parye: mete yon kat sou yon kat atè, deklare total la, epi kenbe yon kat ki vo total la. Advèsè a ka pran parye a oswa transfòme l ak yon las. Ou pa ka ogmante pwòp parye w. Moun ki pran plis kat genyen; 26-26 se match nul. Dènye moun ki pran an ranmase kat ki rete yo.'},
-fr:{photo:'📷 Photo',choosePhoto:'📷 Choisir une photo',removePhoto:'Retirer la photo',photoError:'Photo illisible. Choisissez-en une autre.',profile:'Profil',settings:'Paramètres',board:'Classement',rules:'Règles',name:'Nom',deal:'Distribution',level:'Niveau ordinateur',vsai:'🤖 Contre l’ordinateur',local:'👥 2 joueurs',online:'🌐 En ligne',start:'Commencer',random:'Adversaire aléatoire',join:'Rejoindre',capture:'Prendre',parye:'Parye (construire)',trail:'Poser',draw:'Proposer nul',rematch:'Rejouer',language:'Langue',avatar:'Avatar',sound:'Son',theme:'Couleur de table',yourturn:'À vous',wait:'En attente de l’adversaire…',waiting:'En attente d’un adversaire. Code :',won:'Vous gagnez ! 🎉',lost:'Vous perdez',drawn:'Match nul',match:'Score du match',cards:'cartes',leave:'Quitter ? Vous perdrez la partie.',pass:'Passez le téléphone à',rulesText:'Prenez une carte égale à la vôtre ou plusieurs cartes totalisant sa valeur (dame 12 prend 7+5), jamais 6+6. Une paire se prend seulement par la carte égale. Parye : posez une carte sur une carte de la table, déclarez le total et gardez une carte de cette valeur. L’adversaire peut prendre ou transformer avec un as. On ne peut pas augmenter sa propre construction. Le plus de cartes gagne ; 26-26 est nul. La dernière prise ramasse le reste.'},
-en:{photo:'📷 Photo',choosePhoto:'📷 Choose photo',removePhoto:'Remove photo',photoError:'Could not read that photo. Choose another.',profile:'Profile',settings:'Settings',board:'Leaderboard',rules:'Rules',name:'Name',deal:'Deal',level:'Computer level',vsai:'🤖 Vs computer',local:'👥 2 players',online:'🌐 Online',start:'Start',random:'Random opponent',join:'Join',capture:'Capture',parye:'Parye (build)',trail:'Trail',draw:'Offer draw',rematch:'Rematch',language:'Language',avatar:'Avatar',sound:'Sound',theme:'Table colour',yourturn:'Your turn',wait:'Waiting for opponent…',waiting:'Waiting for an opponent. Room code:',won:'You win! 🎉',lost:'You lose',drawn:'Draw',match:'Match score',cards:'cards',leave:'Leave? You will lose this game.',pass:'Pass the phone to',rulesText:'Capture a matching card, or several cards summing to yours (queen 12 takes 7+5), never 6+6. A pair is taken only by its matching card. Parye: place a card on a table card, declare the sum, and keep a card worth that sum. Opponent may capture or transform it with an ace. You cannot raise your own build. Most cards wins; 26-26 draws. Last capture sweeps the table.'},
-es:{photo:'📷 Foto',choosePhoto:'📷 Elegir foto',removePhoto:'Quitar foto',photoError:'No se pudo leer la foto. Elige otra.',profile:'Perfil',settings:'Ajustes',board:'Clasificación',rules:'Reglas',name:'Nombre',deal:'Reparto',level:'Nivel computadora',vsai:'🤖 Contra la computadora',local:'👥 2 jugadores',online:'🌐 En línea',start:'Empezar',random:'Rival aleatorio',join:'Entrar',capture:'Capturar',parye:'Parye (construir)',trail:'Dejar',draw:'Ofrecer empate',rematch:'Revancha',language:'Idioma',avatar:'Avatar',sound:'Sonido',theme:'Color de mesa',yourturn:'Tu turno',wait:'Esperando al rival…',waiting:'Esperando rival. Código:',won:'¡Ganaste! 🎉',lost:'Perdiste',drawn:'Empate',match:'Marcador',cards:'cartas',leave:'¿Salir? Perderás la partida.',pass:'Pasa el teléfono a',rulesText:'Captura una carta igual o varias que sumen tu valor (reina 12 toma 7+5), nunca 6+6. Un par solo se toma con su carta igual. Parye: pon una carta sobre otra, declara la suma y guarda una carta de ese valor. El rival puede capturar o transformar con un as. No puedes subir tu propia construcción. Gana quien tenga más cartas; 26-26 empata. La última captura recoge el resto.'}};
+ht:{chat:'💬 Chat',close:'Fèmen',photo:'📷 Foto',choosePhoto:'📷 Chwazi foto',removePhoto:'Retire foto',photoError:'Foto a pa mache. Chwazi yon lòt foto.',profile:'Pwofil',settings:'Paramèt',board:'Klasman',rules:'Règ',name:'Non',deal:'Distribisyon',level:'Nivo òdinatè',vsai:'🤖 Kont òdinatè',local:'👥 2 jwè',online:'🌐 An liy',start:'Kòmanse',random:'Advèsè o aza',join:'Antre',capture:'Pran',parye:'Parye',trail:'Jete atè',draw:'Pwopoze match nul',rematch:'Rejwe',language:'Lang',avatar:'Avatar',sound:'Son',theme:'Koulè tab',yourturn:'Se tou pa w',wait:'Ap tann advèsè a…',waiting:'Ap tann yon advèsè. Kòd chanm lan:',won:'Ou genyen! 🎉',lost:'Ou pèdi',drawn:'Match nul',match:'Skò match la',cards:'kat',leave:'Ou sèten ou vle soti? Ou ap pèdi pati a.',pass:'Pase telefòn lan bay',rulesText:'Pran kat ki egal ak kat ou a, oswa plizyè kat ki fè valè l (dam 12 pran 7+5). Ou pa ka pran 6+6 ak dam. Yon pè pran sèlman ak kat ki egal la. Parye: mete yon kat sou yon kat atè, deklare total la, epi kenbe yon kat ki vo total la. Advèsè a ka pran parye a oswa transfòme l ak yon las. Ou pa ka ogmante pwòp parye w. Moun ki pran plis kat genyen; 26-26 se match nul. Dènye moun ki pran an ranmase kat ki rete yo.'},
+fr:{chat:'💬 Chat',close:'Fermer',photo:'📷 Photo',choosePhoto:'📷 Choisir une photo',removePhoto:'Retirer la photo',photoError:'Photo illisible. Choisissez-en une autre.',profile:'Profil',settings:'Paramètres',board:'Classement',rules:'Règles',name:'Nom',deal:'Distribution',level:'Niveau ordinateur',vsai:'🤖 Contre l’ordinateur',local:'👥 2 joueurs',online:'🌐 En ligne',start:'Commencer',random:'Adversaire aléatoire',join:'Rejoindre',capture:'Prendre',parye:'Parye (construire)',trail:'Poser',draw:'Proposer nul',rematch:'Rejouer',language:'Langue',avatar:'Avatar',sound:'Son',theme:'Couleur de table',yourturn:'À vous',wait:'En attente de l’adversaire…',waiting:'En attente d’un adversaire. Code :',won:'Vous gagnez ! 🎉',lost:'Vous perdez',drawn:'Match nul',match:'Score du match',cards:'cartes',leave:'Quitter ? Vous perdrez la partie.',pass:'Passez le téléphone à',rulesText:'Prenez une carte égale à la vôtre ou plusieurs cartes totalisant sa valeur (dame 12 prend 7+5), jamais 6+6. Une paire se prend seulement par la carte égale. Parye : posez une carte sur une carte de la table, déclarez le total et gardez une carte de cette valeur. L’adversaire peut prendre ou transformer avec un as. On ne peut pas augmenter sa propre construction. Le plus de cartes gagne ; 26-26 est nul. La dernière prise ramasse le reste.'},
+en:{chat:'💬 Chat',close:'Close',photo:'📷 Photo',choosePhoto:'📷 Choose photo',removePhoto:'Remove photo',photoError:'Could not read that photo. Choose another.',profile:'Profile',settings:'Settings',board:'Leaderboard',rules:'Rules',name:'Name',deal:'Deal',level:'Computer level',vsai:'🤖 Vs computer',local:'👥 2 players',online:'🌐 Online',start:'Start',random:'Random opponent',join:'Join',capture:'Capture',parye:'Parye (build)',trail:'Trail',draw:'Offer draw',rematch:'Rematch',language:'Language',avatar:'Avatar',sound:'Sound',theme:'Table colour',yourturn:'Your turn',wait:'Waiting for opponent…',waiting:'Waiting for an opponent. Room code:',won:'You win! 🎉',lost:'You lose',drawn:'Draw',match:'Match score',cards:'cards',leave:'Leave? You will lose this game.',pass:'Pass the phone to',rulesText:'Capture a matching card, or several cards summing to yours (queen 12 takes 7+5), never 6+6. A pair is taken only by its matching card. Parye: place a card on a table card, declare the sum, and keep a card worth that sum. Opponent may capture or transform it with an ace. You cannot raise your own build. Most cards wins; 26-26 draws. Last capture sweeps the table.'},
+es:{chat:'💬 Chat',close:'Cerrar',photo:'📷 Foto',choosePhoto:'📷 Elegir foto',removePhoto:'Quitar foto',photoError:'No se pudo leer la foto. Elige otra.',profile:'Perfil',settings:'Ajustes',board:'Clasificación',rules:'Reglas',name:'Nombre',deal:'Reparto',level:'Nivel computadora',vsai:'🤖 Contra la computadora',local:'👥 2 jugadores',online:'🌐 En línea',start:'Empezar',random:'Rival aleatorio',join:'Entrar',capture:'Capturar',parye:'Parye (construir)',trail:'Dejar',draw:'Ofrecer empate',rematch:'Revancha',language:'Idioma',avatar:'Avatar',sound:'Sonido',theme:'Color de mesa',yourturn:'Tu turno',wait:'Esperando al rival…',waiting:'Esperando rival. Código:',won:'¡Ganaste! 🎉',lost:'Perdiste',drawn:'Empate',match:'Marcador',cards:'cartas',leave:'¿Salir? Perderás la partida.',pass:'Pasa el teléfono a',rulesText:'Captura una carta igual o varias que sumen tu valor (reina 12 toma 7+5), nunca 6+6. Un par solo se toma con su carta igual. Parye: pon una carta sobre otra, declara la suma y guarda una carta de ese valor. El rival puede capturar o transformar con un as. No puedes subir tu propia construcción. Gana quien tenga más cartas; 26-26 empata. La última captura recoge el resto.'}};
 let lang=localStorage.kazinoLang||'ht'; if(!I[lang])lang='ht';
 let token=localStorage.kazinoToken; if(!token){token='p'+Math.random().toString(36).slice(2)+Date.now();localStorage.kazinoToken=token;}
 $('name').value=localStorage.kazinoName||'';$('lang').value=lang;$('avatar').value=localStorage.kazinoAvatar||'🂡';
-let mode='ai',game=null,seat=0,names=['Ou','Advèsè'],selCard=null,selTable=new Set(),room=null,poll=null,profile=null,passPending=false;
+let mode='ai',game=null,seat=0,names=['Ou','Advèsè'],selCard=null,selTable=new Set(),room=null,poll=null,profile=null,passPending=false,chatOpen=false,chatRoomCode=null,chatSeenAt='';
 const t=k=>I[lang][k]||k;
-function applyLang(){document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('rulesbox').textContent=t('rulesText');document.documentElement.lang=lang;}
+function applyLang(){document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('rulesbox').textContent=t('rulesText');document.documentElement.lang=lang;const cc=$('closechat');if(cc)cc.setAttribute('aria-label',t('close'));}
 function beep(f=660){if(!$('sound').checked)return;try{const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=.06;o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.12);}catch(e){}}
 function msg(s){$('msg').textContent=s||'';}
 async function api(action,body={}){const r=await fetch('/api/'+action,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({playerToken:token,name:$('name').value.trim()||'Jwè',avatar:$('avatar').value,language:lang,...body})});
@@ -420,8 +426,16 @@ document.querySelectorAll('.mode').forEach(m=>{m.onclick=e=>{mode=m.dataset.mode
  $('onlinepanel').classList.toggle('hidden',mode!=='online');
  if(e.target.closest('.start'))startMode();};});
 function showRoomCode(code){$('roomtiles').innerHTML=String(code||'').split('').map(ch=>`<span class="room-tile">${esc(ch)}</span>`).join('');}
+function latestChatAt(){return room&&room.chat.length?room.chat[room.chat.length-1].createdAt||'':'';}
+function updateChatBadge(){const n=(!chatOpen&&room)?room.chat.filter(c=>c.seat!==seat&&(c.createdAt||'')>chatSeenAt).length:0;
+ $('chatbadge').textContent=n>9?'9+':String(n);$('chatbadge').classList.toggle('hidden',n===0);}
+function setChatOpen(open){chatOpen=!!open&&mode==='online';$('chatbox').classList.toggle('hidden',!chatOpen);
+ $('chattoggle').setAttribute('aria-expanded',String(chatOpen));
+ if(chatOpen){chatSeenAt=latestChatAt();$('chatlog').scrollTop=1e6;setTimeout(()=>$('chattext').focus(),50);}
+ updateChatBadge();}
 function showGame(){$('menu').classList.add('hidden');$('game').classList.remove('hidden');$('house').classList.remove('hidden');
- $('chatbox').classList.toggle('hidden',mode!=='online');$('draw').classList.toggle('hidden',mode!=='online');}
+ $('chattoggle').classList.toggle('hidden',mode!=='online');if(mode!=='online')setChatOpen(false);
+ $('draw').classList.toggle('hidden',mode!=='online');}
 async function startMode(){
  names=[$('name').value.trim()||'Jwè',mode==='ai'?'🤖':'Jwè 2'];seat=0;selCard=null;selTable.clear();
  if(mode==='online'){try{room=await api('createroom',{dealOption:Number($('deal').value)});seat=room.seat;$('roominfo').textContent=t('waiting')+' '+room.code;showRoomCode(room.code);showGame();syncRoom();startPoll();}catch(e){msg(e.message);}return;}
@@ -431,9 +445,11 @@ $('random').onclick=async()=>{try{room=await api('findmatch',{dealOption:Number(
 $('join').onclick=async()=>{try{room=await api('joinroom',{code:$('joincode').value.trim().toUpperCase()});seat=room.seat;mode='online';showGame();syncRoom();startPoll();}catch(e){msg(e.message);}};
 function startPoll(){clearInterval(poll);poll=setInterval(async()=>{if(!room)return;try{room=await api('getroomstate',{code:room.code});syncRoom();}catch(e){}},1500);}
 function syncRoom(){if(!room)return;game=room.game;names=room.players.map(p=>p?p.name:'…');
+ if(chatRoomCode!==room.code){chatRoomCode=room.code;chatSeenAt=latestChatAt();setChatOpen(false);}
  if(room.status==='waiting'){$('status').textContent=t('waiting')+' '+room.code;showRoomCode(room.code);}
  $('chatlog').innerHTML=room.chat.map(c=>`<div><b>${esc(c.name)}:</b> ${esc(c.text)}</div>`).join('');
- $('chatlog').scrollTop=1e6;render();}
+ if(chatOpen){chatSeenAt=latestChatAt();$('chatlog').scrollTop=1e6;}
+ updateChatBadge();render();}
 function cardEl(c,sel,onclick){const d=document.createElement('div');d.className='playing'+(('♥♦'.includes(c.suit))?' red':'')+(sel?' sel':'');
  d.innerHTML=`<div>${c.rank}${c.suit}</div><div class="suit-big">${c.suit}</div><div class="corner-bottom">${c.rank}${c.suit}</div>`;d.onclick=onclick;return d;}
 function bar(el,p,idx){const counts=game?(game.capturedCounts||game.captured.map(c=>c.length)):[0,0];
@@ -516,11 +532,14 @@ $('rematch').onclick=async()=>{
  seat=mode==='local'?starter:0;showGame();render();
  if(mode==='ai'&&game.status==='playing'&&game.turn===1){await new Promise(r=>setTimeout(r,650));game=L.applyMove(game,1,L.aiMove(game,1,Number($('level').value)));render();}
 };
+$('chattoggle').onclick=()=>setChatOpen(!chatOpen);
+$('closechat').onclick=()=>setChatOpen(false);
+$('chattext').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendchat').click();});
 $('sendchat').onclick=async()=>{const text=$('chattext').value.trim();if(!text)return;try{room=await api('sendchat',{code:room.code,text});$('chattext').value='';syncRoom();}catch(e){msg(e.message);}};
 $('house').onclick=async()=>{
  if(mode==='online'&&room&&room.status==='playing'&&!confirm(t('leave')))return;
  if(mode==='online'&&room){try{await api('leaveroom',{code:room.code});}catch(e){}room=null;clearInterval(poll);}
- game=null;seat=0;$('game').classList.add('hidden');$('pass').classList.add('hidden');$('menu').classList.remove('hidden');$('house').classList.add('hidden');msg('');};
+ setChatOpen(false);chatRoomCode=null;chatSeenAt='';updateChatBadge();game=null;seat=0;$('game').classList.add('hidden');$('pass').classList.add('hidden');$('menu').classList.remove('hidden');$('house').classList.add('hidden');$('chattoggle').classList.add('hidden');msg('');};
 setInterval(()=>{ // 60s clock
  if(!game||game.status!=='playing'){$('clock').textContent='';return;}
  const s=Math.max(0,Math.ceil((game.deadline-Date.now())/1000));$('clock').textContent='⏱ '+s;
