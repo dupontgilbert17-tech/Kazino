@@ -1,7 +1,8 @@
-# Render blueprint for Kazino online. Push this folder to a GitHub repo
-# (render.yaml at repo root), then Render: New > Blueprint > pick repo.
-# Free web service sleeps after 15 min idle; free Postgres expires after
-# ~30-90 days (test data disposable). No card needed for free tier.
+# Render blueprint for Kazino online. Render free tier allows one active
+# free Postgres database, so Kazino reuses the existing Mopyon database.
+# Its tables are prefixed kazino_, separate from Mopyon tables.
+# Set DATABASE_URL to the existing database Internal Connection String
+# in the Render dashboard when prompted. Never commit the value.
 services:
   - type: web
     name: kazino-online
@@ -14,9 +15,4 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        fromDatabase:
-          name: kazino-db
-          property: connectionString
-databases:
-  - name: kazino-db
-    plan: free
+        sync: false
