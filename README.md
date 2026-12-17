@@ -1,7 +1,7 @@
 # Kazino Online
 
 Standalone public web app for **Kazino** (Haitian card game, Ha's rules):
-online room codes + random matchmaking, profiles with Elo + Klasman
+online room codes + random matchmaking, profiles with photo upload, Elo + Klasman
 leaderboard, in-match chat, draw offers, 60-second move clock, rematch with
 alternating starter and match score, vs computer (3 levels), local 2-player
 with pass-the-phone cover, 4 languages (Kreyòl default, Français, English,
@@ -67,7 +67,9 @@ Free-tier caveats (same as Mòpyon): service sleeps after 15 min idle
 
 ## Known limitations
 
-- Avatar is an emoji preset (no photo upload yet).
+- Profile photo upload: client center-crops/compresses to max 256×256 JPEG;
+  server stores the data URL in `kazino_profiles.avatar_photo` (validated,
+  ≤180k chars). Emoji avatar remains the fallback.
 - No spectator mode / online-players list yet.
 - Parye timing question (same-turn parye+take) follows the documented
   interpretation: parye is one turn, capture on a later turn.

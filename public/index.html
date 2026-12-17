@@ -88,7 +88,15 @@ label{display:block;margin:8px 0}
 /* Game */
 .bar{display:flex;align-items:center;gap:10px;background:linear-gradient(160deg,#0f6545,#073b29);border:1px solid #35a878;border-radius:17px;padding:8px 11px;margin:8px 0;box-shadow:0 9px 21px #0006,inset 0 1px #ffffff22;min-height:58px}
 .bar.turn{outline:3px solid #ffd34d;box-shadow:0 0 0 4px #ffd34d33,0 10px 24px #0007}
-.avatar{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0a6,#d9a92f);font-size:24px;box-shadow:0 5px 12px #0007}
+.avatar{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#fff0a6,#d9a92f);font-size:24px;box-shadow:0 5px 12px #0007}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-row{display:flex;align-items:center;gap:12px;margin:14px 0}
+.photo-row .avatar{width:64px;height:64px;flex-basis:64px;font-size:36px}
+.photo-actions{display:flex;flex-direction:column;gap:8px;flex:1}
+.photo-actions button{width:100%}
+#boardlist li{display:flex;align-items:center;gap:10px}
+#boardlist .avatar{width:34px;height:34px;flex-basis:34px;font-size:19px}
+.profile-photo-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
 .bar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar small{color:#d6f2e2;margin-left:auto;text-align:right}
 .captured-pile{margin-left:auto;display:flex;align-items:center;gap:7px;color:#ffe9a0;font-weight:900;white-space:nowrap}
@@ -322,6 +330,12 @@ body:has(#tab-play:not(.hidden) #menu:not(.hidden)) #tab-play{flex:1;min-height:
 <section id="tab-settings" class="hidden"><div class="card">
  <label><span data-i="language"></span> <select id="lang"><option value="ht">Kreyòl</option><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select></label>
  <label><span data-i="avatar"></span> <select id="avatar"><option>🂡</option><option>🦁</option><option>⭐</option><option>🔥</option><option>👑</option><option>🌴</option></select></label>
+ <div style="font-weight:850;margin-top:14px" data-i="photo"></div>
+ <div class="photo-row"><span class="avatar" id="photopreview">🂡</span><div class="photo-actions">
+  <button type="button" id="choosephoto" data-i="choosePhoto"></button>
+  <button type="button" id="removephoto" class="ghost hidden" data-i="removePhoto"></button>
+ </div></div>
+ <input type="file" id="photofile" accept="image/*" class="hidden">
  <label><span data-i="sound"></span> <input type="checkbox" id="sound" checked></label>
  <label><span data-i="theme"></span> <select id="theme"><option value="#062b20">🟢</option><option value="#102a4c">🔵</option><option value="#3b1030">🟣</option><option value="#2b2b2b">⚫</option></select></label>
 </div></section>
@@ -331,10 +345,10 @@ body:has(#tab-play:not(.hidden) #menu:not(.hidden)) #tab-play{flex:1;min-height:
 <script src="/logic.js"></script><script>
 const L=window.KazinoLogic,$=id=>document.getElementById(id);
 const I={
-ht:{profile:'Pwofil',settings:'Paramèt',board:'Klasman',rules:'Règ',name:'Non',deal:'Distribisyon',level:'Nivo òdinatè',vsai:'🤖 Kont òdinatè',local:'👥 2 jwè',online:'🌐 An liy',start:'Kòmanse',random:'Advèsè o aza',join:'Antre',capture:'Pran',parye:'Parye',trail:'Jete atè',draw:'Pwopoze match nul',rematch:'Rejwe',language:'Lang',avatar:'Avatar',sound:'Son',theme:'Koulè tab',yourturn:'Se tou pa w',wait:'Ap tann advèsè a…',waiting:'Ap tann yon advèsè. Kòd chanm lan:',won:'Ou genyen! 🎉',lost:'Ou pèdi',drawn:'Match nul',match:'Skò match la',cards:'kat',leave:'Ou sèten ou vle soti? Ou ap pèdi pati a.',pass:'Pase telefòn lan bay',rulesText:'Pran kat ki egal ak kat ou a, oswa plizyè kat ki fè valè l (dam 12 pran 7+5). Ou pa ka pran 6+6 ak dam. Yon pè pran sèlman ak kat ki egal la. Parye: mete yon kat sou yon kat atè, deklare total la, epi kenbe yon kat ki vo total la. Advèsè a ka pran parye a oswa transfòme l ak yon las. Ou pa ka ogmante pwòp parye w. Moun ki pran plis kat genyen; 26-26 se match nul. Dènye moun ki pran an ranmase kat ki rete yo.'},
-fr:{profile:'Profil',settings:'Paramètres',board:'Classement',rules:'Règles',name:'Nom',deal:'Distribution',level:'Niveau ordinateur',vsai:'🤖 Contre l’ordinateur',local:'👥 2 joueurs',online:'🌐 En ligne',start:'Commencer',random:'Adversaire aléatoire',join:'Rejoindre',capture:'Prendre',parye:'Parye (construire)',trail:'Poser',draw:'Proposer nul',rematch:'Rejouer',language:'Langue',avatar:'Avatar',sound:'Son',theme:'Couleur de table',yourturn:'À vous',wait:'En attente de l’adversaire…',waiting:'En attente d’un adversaire. Code :',won:'Vous gagnez ! 🎉',lost:'Vous perdez',drawn:'Match nul',match:'Score du match',cards:'cartes',leave:'Quitter ? Vous perdrez la partie.',pass:'Passez le téléphone à',rulesText:'Prenez une carte égale à la vôtre ou plusieurs cartes totalisant sa valeur (dame 12 prend 7+5), jamais 6+6. Une paire se prend seulement par la carte égale. Parye : posez une carte sur une carte de la table, déclarez le total et gardez une carte de cette valeur. L’adversaire peut prendre ou transformer avec un as. On ne peut pas augmenter sa propre construction. Le plus de cartes gagne ; 26-26 est nul. La dernière prise ramasse le reste.'},
-en:{profile:'Profile',settings:'Settings',board:'Leaderboard',rules:'Rules',name:'Name',deal:'Deal',level:'Computer level',vsai:'🤖 Vs computer',local:'👥 2 players',online:'🌐 Online',start:'Start',random:'Random opponent',join:'Join',capture:'Capture',parye:'Parye (build)',trail:'Trail',draw:'Offer draw',rematch:'Rematch',language:'Language',avatar:'Avatar',sound:'Sound',theme:'Table colour',yourturn:'Your turn',wait:'Waiting for opponent…',waiting:'Waiting for an opponent. Room code:',won:'You win! 🎉',lost:'You lose',drawn:'Draw',match:'Match score',cards:'cards',leave:'Leave? You will lose this game.',pass:'Pass the phone to',rulesText:'Capture a matching card, or several cards summing to yours (queen 12 takes 7+5), never 6+6. A pair is taken only by its matching card. Parye: place a card on a table card, declare the sum, and keep a card worth that sum. Opponent may capture or transform it with an ace. You cannot raise your own build. Most cards wins; 26-26 draws. Last capture sweeps the table.'},
-es:{profile:'Perfil',settings:'Ajustes',board:'Clasificación',rules:'Reglas',name:'Nombre',deal:'Reparto',level:'Nivel computadora',vsai:'🤖 Contra la computadora',local:'👥 2 jugadores',online:'🌐 En línea',start:'Empezar',random:'Rival aleatorio',join:'Entrar',capture:'Capturar',parye:'Parye (construir)',trail:'Dejar',draw:'Ofrecer empate',rematch:'Revancha',language:'Idioma',avatar:'Avatar',sound:'Sonido',theme:'Color de mesa',yourturn:'Tu turno',wait:'Esperando al rival…',waiting:'Esperando rival. Código:',won:'¡Ganaste! 🎉',lost:'Perdiste',drawn:'Empate',match:'Marcador',cards:'cartas',leave:'¿Salir? Perderás la partida.',pass:'Pasa el teléfono a',rulesText:'Captura una carta igual o varias que sumen tu valor (reina 12 toma 7+5), nunca 6+6. Un par solo se toma con su carta igual. Parye: pon una carta sobre otra, declara la suma y guarda una carta de ese valor. El rival puede capturar o transformar con un as. No puedes subir tu propia construcción. Gana quien tenga más cartas; 26-26 empata. La última captura recoge el resto.'}};
+ht:{photo:'📷 Foto',choosePhoto:'📷 Chwazi foto',removePhoto:'Retire foto',photoError:'Foto a pa mache. Chwazi yon lòt foto.',profile:'Pwofil',settings:'Paramèt',board:'Klasman',rules:'Règ',name:'Non',deal:'Distribisyon',level:'Nivo òdinatè',vsai:'🤖 Kont òdinatè',local:'👥 2 jwè',online:'🌐 An liy',start:'Kòmanse',random:'Advèsè o aza',join:'Antre',capture:'Pran',parye:'Parye',trail:'Jete atè',draw:'Pwopoze match nul',rematch:'Rejwe',language:'Lang',avatar:'Avatar',sound:'Son',theme:'Koulè tab',yourturn:'Se tou pa w',wait:'Ap tann advèsè a…',waiting:'Ap tann yon advèsè. Kòd chanm lan:',won:'Ou genyen! 🎉',lost:'Ou pèdi',drawn:'Match nul',match:'Skò match la',cards:'kat',leave:'Ou sèten ou vle soti? Ou ap pèdi pati a.',pass:'Pase telefòn lan bay',rulesText:'Pran kat ki egal ak kat ou a, oswa plizyè kat ki fè valè l (dam 12 pran 7+5). Ou pa ka pran 6+6 ak dam. Yon pè pran sèlman ak kat ki egal la. Parye: mete yon kat sou yon kat atè, deklare total la, epi kenbe yon kat ki vo total la. Advèsè a ka pran parye a oswa transfòme l ak yon las. Ou pa ka ogmante pwòp parye w. Moun ki pran plis kat genyen; 26-26 se match nul. Dènye moun ki pran an ranmase kat ki rete yo.'},
+fr:{photo:'📷 Photo',choosePhoto:'📷 Choisir une photo',removePhoto:'Retirer la photo',photoError:'Photo illisible. Choisissez-en une autre.',profile:'Profil',settings:'Paramètres',board:'Classement',rules:'Règles',name:'Nom',deal:'Distribution',level:'Niveau ordinateur',vsai:'🤖 Contre l’ordinateur',local:'👥 2 joueurs',online:'🌐 En ligne',start:'Commencer',random:'Adversaire aléatoire',join:'Rejoindre',capture:'Prendre',parye:'Parye (construire)',trail:'Poser',draw:'Proposer nul',rematch:'Rejouer',language:'Langue',avatar:'Avatar',sound:'Son',theme:'Couleur de table',yourturn:'À vous',wait:'En attente de l’adversaire…',waiting:'En attente d’un adversaire. Code :',won:'Vous gagnez ! 🎉',lost:'Vous perdez',drawn:'Match nul',match:'Score du match',cards:'cartes',leave:'Quitter ? Vous perdrez la partie.',pass:'Passez le téléphone à',rulesText:'Prenez une carte égale à la vôtre ou plusieurs cartes totalisant sa valeur (dame 12 prend 7+5), jamais 6+6. Une paire se prend seulement par la carte égale. Parye : posez une carte sur une carte de la table, déclarez le total et gardez une carte de cette valeur. L’adversaire peut prendre ou transformer avec un as. On ne peut pas augmenter sa propre construction. Le plus de cartes gagne ; 26-26 est nul. La dernière prise ramasse le reste.'},
+en:{photo:'📷 Photo',choosePhoto:'📷 Choose photo',removePhoto:'Remove photo',photoError:'Could not read that photo. Choose another.',profile:'Profile',settings:'Settings',board:'Leaderboard',rules:'Rules',name:'Name',deal:'Deal',level:'Computer level',vsai:'🤖 Vs computer',local:'👥 2 players',online:'🌐 Online',start:'Start',random:'Random opponent',join:'Join',capture:'Capture',parye:'Parye (build)',trail:'Trail',draw:'Offer draw',rematch:'Rematch',language:'Language',avatar:'Avatar',sound:'Sound',theme:'Table colour',yourturn:'Your turn',wait:'Waiting for opponent…',waiting:'Waiting for an opponent. Room code:',won:'You win! 🎉',lost:'You lose',drawn:'Draw',match:'Match score',cards:'cards',leave:'Leave? You will lose this game.',pass:'Pass the phone to',rulesText:'Capture a matching card, or several cards summing to yours (queen 12 takes 7+5), never 6+6. A pair is taken only by its matching card. Parye: place a card on a table card, declare the sum, and keep a card worth that sum. Opponent may capture or transform it with an ace. You cannot raise your own build. Most cards wins; 26-26 draws. Last capture sweeps the table.'},
+es:{photo:'📷 Foto',choosePhoto:'📷 Elegir foto',removePhoto:'Quitar foto',photoError:'No se pudo leer la foto. Elige otra.',profile:'Perfil',settings:'Ajustes',board:'Clasificación',rules:'Reglas',name:'Nombre',deal:'Reparto',level:'Nivel computadora',vsai:'🤖 Contra la computadora',local:'👥 2 jugadores',online:'🌐 En línea',start:'Empezar',random:'Rival aleatorio',join:'Entrar',capture:'Capturar',parye:'Parye (construir)',trail:'Dejar',draw:'Ofrecer empate',rematch:'Revancha',language:'Idioma',avatar:'Avatar',sound:'Sonido',theme:'Color de mesa',yourturn:'Tu turno',wait:'Esperando al rival…',waiting:'Esperando rival. Código:',won:'¡Ganaste! 🎉',lost:'Perdiste',drawn:'Empate',match:'Marcador',cards:'cartas',leave:'¿Salir? Perderás la partida.',pass:'Pasa el teléfono a',rulesText:'Captura una carta igual o varias que sumen tu valor (reina 12 toma 7+5), nunca 6+6. Un par solo se toma con su carta igual. Parye: pon una carta sobre otra, declara la suma y guarda una carta de ese valor. El rival puede capturar o transformar con un as. No puedes subir tu propia construcción. Gana quien tenga más cartas; 26-26 empata. La última captura recoge el resto.'}};
 let lang=localStorage.kazinoLang||'ht'; if(!I[lang])lang='ht';
 let token=localStorage.kazinoToken; if(!token){token='p'+Math.random().toString(36).slice(2)+Date.now();localStorage.kazinoToken=token;}
 $('name').value=localStorage.kazinoName||'';$('lang').value=lang;$('avatar').value=localStorage.kazinoAvatar||'🂡';
@@ -346,12 +360,52 @@ function msg(s){$('msg').textContent=s||'';}
 async function api(action,body={}){const r=await fetch('/api/'+action,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({playerToken:token,name:$('name').value.trim()||'Jwè',avatar:$('avatar').value,language:lang,...body})});
  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);return j;}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=async()=>{['play','profile','settings','board','rules'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==b.dataset.tab));
- if(b.dataset.tab==='board'){try{const j=await api('getleaderboard');$('boardlist').innerHTML=j.leaderboard.map(p=>`<li>${p.avatar} ${esc(p.name)} — ${p.rating} (${p.wins}W/${p.losses}L)</li>`).join('')||'—';}catch(e){msg(e.message);}}
+ if(b.dataset.tab==='board'){try{const j=await api('getleaderboard');$('boardlist').innerHTML=j.leaderboard.map(p=>`<li>${avatarHtml(p)}<span>${esc(p.name)} — ${p.rating} (${p.wins}W/${p.losses}L)</span></li>`).join('')||'—';}catch(e){msg(e.message);}}
  if(b.dataset.tab==='profile'){try{profile=(await api('getprofile')).profile;renderProfile();}catch(e){msg(e.message);}}});
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function renderProfile(){$('profilebox').innerHTML=profile?`<div class="avatar">${profile.avatar}</div><h2>${esc(profile.name)}</h2><p>Elo: <b>${profile.rating}</b> · ${profile.wins}W / ${profile.losses}L / ${profile.draws}D</p>`:'';}
-$('lang').onchange=async()=>{lang=$('lang').value;localStorage.kazinoLang=lang;applyLang();render();try{await api('updateprofile');}catch(e){}};
-$('avatar').onchange=()=>{localStorage.kazinoAvatar=$('avatar').value;};
+function safePhoto(v){return typeof v==='string'&&v.length<=180000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v)?v:null;}
+function avatarHtml(p,fallback){const photo=p&&safePhoto(p.avatarPhoto);const emoji=(p&&p.avatar)||fallback||'🂡';
+ return photo?`<span class="avatar"><img src="${esc(photo)}" alt=""></span>`:`<span class="avatar">${esc(emoji)}</span>`;}
+function syncPhotoUI(){const photo=profile&&safePhoto(profile.avatarPhoto);
+ $('photopreview').innerHTML=photo?`<img src="${esc(photo)}" alt="">`:esc($('avatar').value);
+ $('removephoto').classList.toggle('hidden',!photo);}
+function renderProfile(){$('profilebox').innerHTML=profile?`${avatarHtml(profile)}<h2>${esc(profile.name)}</h2><p>Elo: <b>${profile.rating}</b> · ${profile.wins}W / ${profile.losses}L / ${profile.draws}D</p><div class="profile-photo-actions"><button type="button" id="profilechoosephoto">${esc(t('choosePhoto'))}</button>${safePhoto(profile.avatarPhoto)?`<button type="button" id="profileremovephoto" class="ghost">${esc(t('removePhoto'))}</button>`:''}</div>`:'';
+ const c=$('profilechoosephoto');if(c)c.onclick=()=>$('photofile').click();
+ const r=$('profileremovephoto');if(r)r.onclick=removePhoto;
+ syncPhotoUI();}
+$('lang').onchange=async()=>{lang=$('lang').value;localStorage.kazinoLang=lang;applyLang();renderProfile();render();try{profile=(await api('updateprofile')).profile;renderProfile();}catch(e){}};
+$('avatar').onchange=async()=>{localStorage.kazinoAvatar=$('avatar').value;syncPhotoUI();render();
+ try{profile=(await api('updateprofile')).profile;renderProfile();}catch(e){}};
+$('choosephoto').onclick=()=>$('photofile').click();
+async function removePhoto(){try{profile=(await api('updateprofile',{avatarPhoto:null})).profile;
+ localStorage.removeItem('kazinoPhoto');renderProfile();render();msg('');}catch(e){msg(e.message);}}
+$('removephoto').onclick=removePhoto;
+$('photofile').onchange=async()=>{
+ const file=$('photofile').files&&$('photofile').files[0];$('photofile').value='';
+ if(!file)return;
+ try{
+  let img;
+  if(window.createImageBitmap){try{img=await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){}}
+  if(!img){const url=URL.createObjectURL(file);
+   img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});
+   URL.revokeObjectURL(url);}
+  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+  let size=256,dataUrl='';
+  for(let attempt=0;attempt<5;attempt++){
+   const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);
+   const side=Math.min(iw,ih);
+   ctx.drawImage(img,(iw-side)/2,(ih-side)/2,side,side,0,0,size,size);
+   dataUrl=canvas.toDataURL('image/jpeg',Math.max(.5,.85-attempt*.1));
+   if(dataUrl.length<=170000)break;
+   size=Math.max(96,Math.floor(size*.75));
+  }
+  if(!safePhoto(dataUrl))throw new Error(t('photoError'));
+  profile=(await api('updateprofile',{avatarPhoto:dataUrl})).profile;
+  try{localStorage.kazinoPhoto=profile.avatarPhoto||'';}catch(e){}
+  renderProfile();render();msg('');
+ }catch(e){msg(e.message||t('photoError'));}
+};
 $('theme').onchange=()=>document.body.style.background=$('theme').value;
 $('name').onchange=()=>localStorage.kazinoName=$('name').value;
 for(let v=2;v<=14;v++){const o=document.createElement('option');o.value=v;o.textContent=v;$('declared').appendChild(o);}
@@ -384,7 +438,8 @@ function cardEl(c,sel,onclick){const d=document.createElement('div');d.className
  d.innerHTML=`<div>${c.rank}${c.suit}</div><div class="suit-big">${c.suit}</div><div class="corner-bottom">${c.rank}${c.suit}</div>`;d.onclick=onclick;return d;}
 function bar(el,p,idx){const counts=game?(game.capturedCounts||game.captured.map(c=>c.length)):[0,0];
  el.className='bar'+(game&&game.status==='playing'&&game.turn===idx?' turn':'');
- el.innerHTML=`<span class="avatar">${idx===seat?$('avatar').value:'🂡'}</span><b>${esc(names[idx]||'')}</b><span class="captured-pile"><span class="pile-stack" aria-hidden="true"></span>${counts[idx]} ${t('cards')}</span><small>${room&&room.players[idx]?'Elo '+room.players[idx].rating:''}</small>`;}
+ const bp=(room&&room.players[idx])||(idx===seat?profile:null);
+ el.innerHTML=`${avatarHtml(bp,idx===seat?$('avatar').value:'🂡')}<b>${esc(names[idx]||'')}</b><span class="captured-pile"><span class="pile-stack" aria-hidden="true"></span>${counts[idx]} ${t('cards')}</span><small>${room&&room.players[idx]?'Elo '+room.players[idx].rating:''}</small>`;}
 function render(){
  if(!game){$('table').innerHTML='';$('hand').innerHTML='';$('oppfan').innerHTML='';$('endbanner').classList.remove('show');return;}
  bar($('bar-top'),null,1-seat);bar($('bar-bottom'),null,seat);
@@ -472,5 +527,9 @@ setInterval(()=>{ // 60s clock
  if(s===0&&mode!=='online'){game=L.forfeit(game,game.turn,'timeout');render();}
 },500);
 applyLang();
-api('getprofile').then(j=>{profile=j.profile;if(profile.language&&!localStorage.kazinoLang){lang=profile.language;$('lang').value=lang;applyLang();}renderProfile();}).catch(()=>{});
+profile=localStorage.kazinoPhoto?{avatar:$('avatar').value,avatarPhoto:localStorage.kazinoPhoto}:null;syncPhotoUI();
+api('getprofile').then(j=>{profile=j.profile;
+ try{if(profile.avatarPhoto)localStorage.kazinoPhoto=profile.avatarPhoto;else localStorage.removeItem('kazinoPhoto');}catch(e){}
+ if(profile.language&&!localStorage.kazinoLang){lang=profile.language;$('lang').value=lang;applyLang();}
+ renderProfile();render();}).catch(()=>{});
 </script></body></html>

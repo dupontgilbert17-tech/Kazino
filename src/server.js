@@ -4,7 +4,7 @@ const express=require('express');
 const L=require('./logic');
 const db=require('./db');
 const app=express();
-app.use(express.json({limit:'64kb'}));
+app.use(express.json({limit:'256kb'}));
 app.use(express.static(path.join(__dirname,'..','public')));
 app.get('/logic.js',(_req,res)=>res.sendFile(path.join(__dirname,'logic.js')));
 app.get('/health',(_req,res)=>res.json({ok:true,service:'kazino-online',storage:db.pool?'postgres':'memory'}));
@@ -12,7 +12,9 @@ app.get('/health',(_req,res)=>res.json({ok:true,service:'kazino-online',storage:
 const clean=(s,n)=>String(s||'').trim().slice(0,n);
 function bad(res,code,msg,status=400){return res.status(status).json({error:{code,message:msg||code}});}
 function code(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
-function pubProfile(p){return p?{name:p.name,avatar:p.avatar,language:p.language,rating:p.rating,wins:p.wins,losses:p.losses,draws:p.draws}:null;}
+const PHOTO_RE=/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+function validPhoto(v){return v===null||(typeof v==='string'&&v.length<=180000&&PHOTO_RE.test(v));}
+function pubProfile(p){return p?{name:p.name,avatar:p.avatar,avatarPhoto:validPhoto(p.avatarPhoto||null)?(p.avatarPhoto||null):null,language:p.language,rating:p.rating,wins:p.wins,losses:p.losses,draws:p.draws}:null;}
 function view(room,seat){
   const g=room.game;
   return {code:room.code,status:room.status,seat,dealOption:room.dealOption,
@@ -20,8 +22,13 @@ function view(room,seat){
     drawOfferBy:room.drawOfferBy,rematch:room.rematch,createdAt:room.createdAt,
     game:g?{...g,hands:g.hands.map((h,i)=>i===seat?h:h.map(()=>null)),handCounts:g.hands.map(h=>h.length),deckCount:g.deck.length,deck:undefined,capturedCounts:g.captured.map(c=>c.length),captured:undefined}:null};
 }
-async function profileFrom(b){ if(!b.playerToken||String(b.playerToken).length<8) throw Object.assign(new Error('playerToken required'),{code:'BAD_TOKEN',status:400});
-  return db.getProfile(b.playerToken,clean(b.name,24)||undefined,clean(b.avatar,8)||undefined,['ht','fr','en','es'].includes(b.language)?b.language:undefined); }
+async function profileFrom(b,allowPhoto=false){ if(!b.playerToken||String(b.playerToken).length<8) throw Object.assign(new Error('playerToken required'),{code:'BAD_TOKEN',status:400});
+  let avatarPhoto;
+  if(allowPhoto&&Object.prototype.hasOwnProperty.call(b,'avatarPhoto')){
+    if(!validPhoto(b.avatarPhoto)) throw Object.assign(new Error('Invalid photo'),{code:'BAD_PHOTO',status:400});
+    avatarPhoto=b.avatarPhoto;
+  }
+  return db.getProfile(b.playerToken,clean(b.name,24)||undefined,clean(b.avatar,8)||undefined,['ht','fr','en','es'].includes(b.language)?b.language:undefined,avatarPhoto); }
 async function settle(room){
   if(room.status!=='finished'||room.settled||!room.players[1])return;
   room.settled=true;
@@ -54,7 +61,7 @@ async function startGame(room,starter=0,matchScore=[0,0]){
 }
 const actions={
   async getprofile(b){return {profile:pubProfile(await profileFrom(b))};},
-  async updateprofile(b){const p=await profileFrom(b);await db.saveProfile(p);return {profile:pubProfile(p)};},
+  async updateprofile(b){const p=await profileFrom(b,true);await db.saveProfile(p);return {profile:pubProfile(p)};},
   async getleaderboard(b){await profileFrom(b);return {leaderboard:(await db.leaderboard(Math.min(100,Number(b.limit)||50))).map(pubProfile)};},
   async createroom(b){const p=await profileFrom(b);const room=await newRoom(p,b.playerToken,Number(b.dealOption));return view(room,0);},
   async joinroom(b){
