@@ -1,24 +1,28 @@
 <!doctype html><html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kazino</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#062b20;color:#fff;padding:env(safe-area-inset-top) 12px 24px}
-header{display:flex;align-items:center;gap:10px;padding:14px 2px}h1{margin:0;color:#f5c542;letter-spacing:1px}
-button{border:0;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer;background:#f5c542;color:#062b20}
-button.ghost{background:#0a4030;color:#fff;border:1px solid #f5c542}button:disabled{opacity:.45}
-input,select{padding:11px;border-radius:10px;border:1px solid #2b7a5c;background:#fff;color:#111}
-.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{flex:1}
-.card{background:#0a4030;border:1px solid #2b7a5c;border-radius:16px;padding:14px;margin:12px 0}
-.modes{display:grid;gap:10px}.mode{border:2px solid #2b7a5c;border-radius:16px;padding:16px;background:#083626;text-align:center;cursor:pointer}
-.mode.sel{border-color:#f5c542;background:#0d5138}.mode .start{margin-top:12px;display:none}.mode.sel .start{display:inline-block}
-.bar{display:flex;align-items:center;gap:10px;background:#0a4030;border:1px solid #2b7a5c;border-radius:14px;padding:8px 12px;margin:8px 0}
-.bar.turn{outline:3px solid #f5c542}.avatar{font-size:28px}.bar small{color:#bfe3d2}
-#table{min-height:190px;background:radial-gradient(circle,#12734f,#083626);border:2px solid #f5c542;border-radius:20px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
-.playing{width:58px;height:82px;background:#fff;color:#111;border-radius:9px;padding:5px;font-weight:800;cursor:pointer;position:relative;box-shadow:0 2px 6px #0008}
-.playing.red{color:#c0392b}.playing.sel{outline:4px solid #f5c542;transform:translateY(-6px)}
-.build{width:auto;min-width:74px;background:#fff8dc}.badge{position:absolute;top:-9px;right:-9px;background:#f5c542;color:#062b20;border-radius:999px;padding:2px 8px;font-size:13px}
-#hand{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+*{box-sizing:border-box}html{background:#041f17}body{margin:0 auto;max-width:560px;min-height:100vh;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(circle at 50% -10%,#177a55 0,#0a4a34 38%,#062b20 72%);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 28px}
+header{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 2px 12px;position:relative}h1{margin:0;color:#ffd34d;font-size:clamp(34px,10vw,48px);line-height:1;letter-spacing:2px;text-shadow:0 3px 0 #7a5200,0 8px 22px #0009}
+#clock{position:absolute;right:2px;color:#ffe08a;font-weight:800}
+button{border:0;border-radius:14px;padding:12px 16px;font-weight:800;cursor:pointer;background:linear-gradient(#ffe27a,#f5c542);color:#17300f;box-shadow:0 4px 0 #9a6b00,0 8px 18px #0006}button:active{transform:translateY(2px);box-shadow:0 2px 0 #9a6b00}
+button.ghost{background:#0b4a35;color:#fff;border:1px solid #d9a92f;box-shadow:none}button:disabled{opacity:.45}
+input,select{padding:12px;border-radius:12px;border:1px solid #7fc7a8;background:#fff;color:#111;font-size:16px;min-width:0}
+.tabs{display:grid;grid-template-columns:.65fr 1fr 1.15fr 1.15fr .8fr;gap:6px}.tabs button{padding:11px 4px;font-size:14px;border-radius:13px}
+.card{background:linear-gradient(160deg,#0d5a3e,#083d2b);border:1px solid #2b9a70;border-radius:20px;padding:16px;margin:14px 0;box-shadow:0 12px 28px #0007,inset 0 1px #ffffff22}
+#menu .card label{display:grid;grid-template-columns:1fr 1.25fr;align-items:center;gap:12px;margin:10px 0;font-weight:700}#menu .card label:first-child{margin-top:0}#menu .card label:last-child{margin-bottom:0}
+.modes{display:grid;gap:12px;margin-top:14px}.mode{min-height:76px;border:2px solid #2b9a70;border-radius:20px;padding:18px 14px;background:linear-gradient(160deg,#0b4f37,#073524);text-align:center;cursor:pointer;font-size:22px;font-weight:800;box-shadow:0 10px 24px #0006;transition:.15s}
+.mode.sel{border-color:#ffd34d;background:linear-gradient(160deg,#11734f,#0a4a34);box-shadow:0 0 0 2px #ffd34d55,0 14px 30px #0008}.mode .start{margin-top:14px;display:none;font-size:17px;padding:12px 28px}.mode.sel .start{display:inline-block}
+.bar{display:flex;align-items:center;gap:10px;background:linear-gradient(160deg,#0d5a3e,#083d2b);border:1px solid #2b9a70;border-radius:16px;padding:8px 12px;margin:8px 0;box-shadow:0 8px 20px #0005}
+.bar.turn{outline:3px solid #ffd34d}.avatar{font-size:28px}.bar small{color:#bfe3d2;margin-left:auto}
+#table{min-height:210px;background:radial-gradient(ellipse at center,#17845b,#0a4a34 68%,#063524);border:3px solid #8a5a2b;border-radius:26px;padding:16px;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;box-shadow:inset 0 0 0 3px #d9a92f,0 14px 30px #0008}
+.playing{width:60px;height:86px;background:linear-gradient(160deg,#fff,#eef2f0);color:#111;border-radius:10px;padding:6px;font-weight:900;font-size:19px;cursor:pointer;position:relative;box-shadow:0 5px 12px #0009}
+.playing.red{color:#c0392b}.playing.sel{outline:4px solid #ffd34d;transform:translateY(-7px)}
+.build{width:auto;min-width:78px;background:linear-gradient(160deg,#fff8dc,#ffe9a8)}.badge{position:absolute;top:-10px;right:-10px;background:#ffd34d;color:#17300f;border-radius:999px;padding:2px 8px;font-size:13px;box-shadow:0 3px 8px #0007}
+#hand{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #chatlog{max-height:150px;overflow:auto;background:#062b20;border-radius:10px;padding:8px;margin:8px 0}
-.hidden{display:none!important}.house{background:#f5c542;border-radius:50%;width:44px;height:44px;font-size:20px;padding:0}
-#msg{min-height:22px;color:#ffe08a;font-weight:700}label{display:block;margin:8px 0}
+.hidden{display:none!important}.house{position:absolute;left:0;background:linear-gradient(#ffe27a,#f5c542);border-radius:50%;width:44px;height:44px;font-size:22px;padding:0}
+#msg{min-height:22px;color:#ffe08a;font-weight:700;text-align:center;margin-top:8px}label{display:block;margin:8px 0}
+#onlinepanel .row>*{flex:1}#joincode{text-align:center;letter-spacing:3px;font-weight:900}
+@media(max-width:380px){.tabs button{font-size:12px}#menu .card label{grid-template-columns:1fr;gap:5px}.mode{font-size:20px}}
 </style></head><body>
 <header><button class="house hidden" id="house" title="Menu">⌂</button><h1>🂡 KAZINO</h1><span id="clock"></span></header>
 <nav class="tabs">
