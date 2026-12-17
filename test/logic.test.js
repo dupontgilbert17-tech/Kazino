@@ -66,3 +66,21 @@ test('full AI game finishes, 52 captured, match score',()=>{
  assert.equal(g.status,'finished');assert.equal(g.captured[0].length+g.captured[1].length,52);
 });
 test('elo 1000 vs 1000',()=>assert.deepEqual(L.elo(1000,1000,1),[1016,984]));
+test('equal card reinforces and locks build against later ace transform',()=>{
+ // Ha example: two 10s in hand, build 7+3=10 keeping a 10
+ let st=state([[C('3'),C('10'),C('10','♥')],[C('2'),C('A'),C('J')]], [C('7')]);
+ st=L.applyMove(st,0,{type:'parye',cardId:'3♠',tableIds:['t0'],declaredValue:10});
+ assert.equal(st.table[0].value,10);assert.equal(st.table[0].locked,false);
+ // opponent could transform but does not; trails instead
+ st=L.applyMove(st,1,{type:'trail',cardId:'2♠',tableIds:[]});
+ // owner places another 10: stays 10 and locks
+ st=L.applyMove(st,0,{type:'parye',cardId:'10♠',tableIds:['t0'],declaredValue:10});
+ assert.equal(st.table[0].value,10);assert.equal(st.table[0].locked,true);assert.equal(st.table[0].cards.length,3);
+ // opponent ace transform 10->11 now rejected even keeping jack
+ assert.throws(()=>L.applyMove(st,1,{type:'parye',cardId:'A♠',tableIds:['t0'],declaredValue:11}),/locked/);
+ // capture by matching 10 still allowed
+ let cap=state([[],[C('10','♦')]], [{id:'t0',kind:'build',cards:[C('7'),C('3','♥'),C('10','♣')],value:10,owner:0,pair:false,locked:true}]);
+ cap.turn=1;
+ cap=L.applyMove(cap,1,{type:'capture',cardId:'10♦',tableIds:['t0']});
+ assert.equal(cap.captured[1].length,4);
+});

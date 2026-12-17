@@ -72,21 +72,22 @@
       if(target.kind==='card'){
         if(target.card.rank===card.rank){ // pair-build: taken by matching card, never raised
           if(declared!==hv) throw err('BAD_PARYE','Pair build value is the matching card value');
-          build={id:target.id,kind:'build',cards:[target.card,card],value:hv,owner:player,pair:true};
+          build={id:target.id,kind:'build',cards:[target.card,card],value:hv,owner:player,pair:true,locked:true};
         } else {
           const sum=tableValue(target.card)+tableValue(card); // ace counts 1 when building
           if(declared!==sum||sum<2||sum>14) throw err('BAD_PARYE','Declared value must equal the sum');
-          build={id:target.id,kind:'build',cards:[target.card,card],value:sum,owner:player,pair:false};
+          build={id:target.id,kind:'build',cards:[target.card,card],value:sum,owner:player,pair:false,locked:false};
         }
       } else {
         if(target.pair) throw err('BAD_PARYE','A pair build cannot be raised');
+        if(target.locked&&hv!==target.value) throw err('BAD_PARYE','A reinforced build is locked and cannot be transformed');
         if(target.owner===player&&hv!==target.value) throw err('BAD_PARYE','You cannot raise your own build');
         let value;
         if(hv===target.value) value=target.value;              // equal card keeps value (10+10 stays 10, 12+Q stays 12)
         else if(card.rank==='A') value=target.value+1;          // opponent ace transforms/raises by 1
         else throw err('BAD_PARYE','Only an ace or an equal card can transform a build');
         if(declared!==value||value>14) throw err('BAD_PARYE','Declared value does not match');
-        build={...target,cards:[...target.cards,card],value,owner:player};
+        build={...target,cards:[...target.cards,card],value,owner:player,locked:!!target.locked||hv===target.value}; // equal card reinforces and locks against later ace transform
       }
       if(!keeps(build.value)) throw err('BAD_PARYE','You must keep a card worth the build value');
       hand.splice(idx,1);
