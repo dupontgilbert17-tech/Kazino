@@ -17,7 +17,7 @@ function validPhoto(v){return v===null||(typeof v==='string'&&v.length<=180000&&
 function pubProfile(p){return p?{name:p.name,avatar:p.avatar,avatarPhoto:validPhoto(p.avatarPhoto||null)?(p.avatarPhoto||null):null,language:p.language,rating:p.rating,wins:p.wins,losses:p.losses,draws:p.draws}:null;}
 function view(room,seat){
   const g=room.game;
-  return {code:room.code,status:room.status,seat,dealOption:room.dealOption,
+  return {code:room.code,status:room.status,seat,dealOption:room.dealOption,matchmaking:room.matchmaking==='random'?'random':'private',
     players:room.players.map(pubProfile),chat:room.chat.slice(-50),
     drawOfferBy:room.drawOfferBy,rematch:room.rematch,createdAt:room.createdAt,
     game:g?{...g,hands:g.hands.map((h,i)=>i===seat?h:h.map(()=>null)),handCounts:g.hands.map(h=>h.length),deckCount:g.deck.length,deck:undefined,capturedCounts:g.captured.map(c=>c.length),captured:undefined}:null};
@@ -50,10 +50,22 @@ async function roomFor(b){
   if(seat<0) throw Object.assign(new Error('Not a player in this room'),{code:'NOT_IN_ROOM',status:403});
   await checkClock(room); return {room,seat};
 }
-async function newRoom(profile,token,dealOption){
+const WAITING_ROOM_TTL_MS=5*60*1000;
+function roomLastSeen(room){const t=new Date(room.lastSeenAt||room.createdAt).getTime();return Number.isFinite(t)?t:0;}
+function isStaleWaitingRoom(room){return room.status==='waiting'&&Date.now()-roomLastSeen(room)>WAITING_ROOM_TTL_MS;}
+async function newRoom(profile,token,dealOption,matchmaking='private'){
   let c; do{c=code();}while(await db.getRoom(c));
-  const room={code:c,status:'waiting',dealOption:dealOption===2?2:1,tokens:[db.hash(token)],players:[profile,null],game:null,chat:[],drawOfferBy:null,rematch:[false,false],settled:false,createdAt:new Date().toISOString()};
+  const now=new Date().toISOString();
+  const room={code:c,status:'waiting',matchmaking:matchmaking==='random'?'random':'private',dealOption:dealOption===2?2:1,tokens:[db.hash(token)],players:[profile,null],game:null,chat:[],drawOfferBy:null,rematch:[false,false],settled:false,createdAt:now,lastSeenAt:now};
   await db.saveRoom(room);return room;
+}
+// Serialize matchmaking in this process so two phones tapping at the same
+// moment cannot both scan an empty queue and create separate waiting rooms.
+let findMatchQueue=Promise.resolve();
+function withFindMatchLock(fn){
+  const run=findMatchQueue.then(fn,fn);
+  findMatchQueue=run.then(()=>undefined,()=>undefined);
+  return run;
 }
 async function startGame(room,starter=0,matchScore=[0,0]){
   room.game=L.newGame({dealOption:room.dealOption,starter,matchScore});room.status='playing';room.drawOfferBy=null;room.rematch=[false,false];room.settled=false;
@@ -63,7 +75,7 @@ const actions={
   async getprofile(b){return {profile:pubProfile(await profileFrom(b))};},
   async updateprofile(b){const p=await profileFrom(b,true);await db.saveProfile(p);return {profile:pubProfile(p)};},
   async getleaderboard(b){await profileFrom(b);return {leaderboard:(await db.leaderboard(Math.min(100,Number(b.limit)||50))).map(pubProfile)};},
-  async createroom(b){const p=await profileFrom(b);const room=await newRoom(p,b.playerToken,Number(b.dealOption));return view(room,0);},
+  async createroom(b){const p=await profileFrom(b);const room=await newRoom(p,b.playerToken,Number(b.dealOption),'private');return view(room,0);},
   async joinroom(b){
     const p=await profileFrom(b);const room=await db.getRoom(clean(b.code,12).toUpperCase());
     if(!room)throw Object.assign(new Error('Room not found'),{code:'ROOM_NOT_FOUND',status:404});
@@ -73,14 +85,31 @@ const actions={
   },
   async findmatch(b){
     const p=await profileFrom(b);
-    for(const room of await db.waitingRooms()){
-      if(room.tokens[0]===db.hash(b.playerToken))return {...view(room,0),matched:false};
-      if(Date.now()-new Date(room.createdAt)>3600e3){await db.deleteRoom(room.code);continue;}
-      room.tokens[1]=db.hash(b.playerToken);room.players[1]=p;await startGame(room,0);return {...view(room,1),matched:true};
-    }
-    const room=await newRoom(p,b.playerToken,Number(b.dealOption));return {...view(room,0),matched:false};
+    return withFindMatchLock(async()=>{
+      const ownHash=db.hash(b.playerToken);
+      // waitingRooms() returns random-matchmaking rooms only. Private
+      // code rooms (including legacy rooms with no flag) are never hijacked.
+      for(const room of await db.waitingRooms()){
+        if(room.matchmaking!=='random')continue;
+        if(isStaleWaitingRoom(room)){await db.deleteRoom(room.code);continue;}
+        if(room.tokens[0]===ownHash){
+          room.lastSeenAt=new Date().toISOString();await db.saveRoom(room);
+          return {...view(room,0),matched:false};
+        }
+        room.tokens[1]=ownHash;room.players[1]=p;room.lastSeenAt=new Date().toISOString();
+        await startGame(room,0);return {...view(room,1),matched:true};
+      }
+      const room=await newRoom(p,b.playerToken,Number(b.dealOption),'random');
+      return {...view(room,0),matched:false};
+    });
   },
-  async getroomstate(b){const {room,seat}=await roomFor(b);return view(room,seat);},
+  async getroomstate(b){const {room,seat}=await roomFor(b);
+    // Heartbeat for a waiting random room: polling keeps it matchable,
+    // while an abandoned room expires after WAITING_ROOM_TTL_MS.
+    if(room.status==='waiting'&&room.matchmaking==='random'&&seat===0&&Date.now()-roomLastSeen(room)>30000){
+      room.lastSeenAt=new Date().toISOString();await db.saveRoom(room);
+    }
+    return view(room,seat);},
   async makemove(b){const {room,seat}=await roomFor(b);
     if(room.status!=='playing')throw Object.assign(new Error('Game not playing'),{code:'GAME_NOT_PLAYING',status:409});
     room.game=L.applyMove(room.game,seat,b.move||{});room.drawOfferBy=null;

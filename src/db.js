@@ -13,7 +13,8 @@ async function migrate(){
   if(!pool) return;
   await pool.query(`CREATE TABLE IF NOT EXISTS kazino_profiles(token_hash TEXT PRIMARY KEY,name TEXT NOT NULL,avatar TEXT,avatar_photo TEXT,language TEXT DEFAULT 'ht',rating INT DEFAULT 1000,wins INT DEFAULT 0,losses INT DEFAULT 0,draws INT DEFAULT 0,updated_at TIMESTAMPTZ DEFAULT now());
   ALTER TABLE kazino_profiles ADD COLUMN IF NOT EXISTS avatar_photo TEXT;
-  CREATE TABLE IF NOT EXISTS kazino_rooms(code TEXT PRIMARY KEY,state JSONB NOT NULL,updated_at TIMESTAMPTZ DEFAULT now());`);
+  CREATE TABLE IF NOT EXISTS kazino_rooms(code TEXT PRIMARY KEY,state JSONB NOT NULL,updated_at TIMESTAMPTZ DEFAULT now());
+  CREATE INDEX IF NOT EXISTS kazino_rooms_waiting_idx ON kazino_rooms ((state->>'status'),(state->>'matchmaking'));`);
 }
 async function getProfile(token,name,avatar,language,avatarPhoto){
   const h=hash(token);
@@ -46,8 +47,11 @@ async function saveRoom(room){
 }
 async function deleteRoom(code){ if(!pool){mem.rooms.delete(code);return;} await pool.query('DELETE FROM kazino_rooms WHERE code=$1',[code]); }
 async function waitingRooms(){
-  if(!pool) return [...mem.rooms.values()].filter(r=>r.status==='waiting');
-  const {rows}=await pool.query("SELECT state FROM kazino_rooms WHERE state->>'status'='waiting' ORDER BY updated_at ASC LIMIT 20");
+  // Random matchmaking only: private code rooms and legacy rooms without a
+  // matchmaking flag must never be returned here.
+  if(!pool) return [...mem.rooms.values()].filter(r=>r.status==='waiting'&&r.matchmaking==='random')
+    .sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+  const {rows}=await pool.query("SELECT state FROM kazino_rooms WHERE state->>'status'='waiting' AND state->>'matchmaking'='random' ORDER BY updated_at ASC LIMIT 50");
   return rows.map(r=>r.state);
 }
 module.exports={pool,hash,migrate,getProfile,saveProfile,leaderboard,getRoom,saveRoom,deleteRoom,waitingRooms};

@@ -31,12 +31,39 @@ async function api(action,body){const r=await fetch(`${BASE}/api/${action}`,{met
   assert.equal(st.status,'playing');assert.equal(st.game.starter,1,'starter alternates');console.log('draw + rematch ok');
   const lb=await api('getleaderboard',A);assert.ok(lb.leaderboard.length>=2);
   assert.equal(lb.leaderboard.find(p=>p.name==='Alice').avatarPhoto,photo,'photo in leaderboard');console.log('leaderboard',lb.leaderboard.map(p=>p.name+':'+p.rating).join(', '));
-  const m=await api('findmatch',{playerToken:'token-carol-789',name:'Carol'});assert.equal(m.status,'waiting');
-  const m2=await api('findmatch',{playerToken:'token-dan-000',name:'Dan'});assert.equal(m2.matched,true);console.log('matchmaking ok');
+  // Private code room must NOT be hijacked by random matchmaking.
+  const priv=await api('createroom',{playerToken:'token-carol-789',name:'Carol',dealOption:1});
+  assert.equal(priv.status,'waiting');assert.equal(priv.matchmaking,'private');
+  // Two distinct phones tapping ▶ Kòmanse in An liy both call findmatch.
+  const m=await api('findmatch',{playerToken:'token-dan-000',name:'Dan',dealOption:1});
+  assert.equal(m.status,'waiting');assert.equal(m.matched,false);assert.equal(m.matchmaking,'random');
+  assert.notEqual(m.code,priv.code,'random matchmaking must not join the private room');
+  // Same player tapping again returns the same waiting random room.
+  const mAgain=await api('findmatch',{playerToken:'token-dan-000',name:'Dan',dealOption:1});
+  assert.equal(mAgain.code,m.code);assert.equal(mAgain.status,'waiting');assert.equal(mAgain.matched,false);
+  const m2=await api('findmatch',{playerToken:'token-eve-111',name:'Eve',dealOption:1});
+  assert.equal(m2.matched,true);assert.equal(m2.code,m.code,'both phones land in the same game');
+  assert.equal(m2.status,'playing');assert.equal(m2.seat,1);
+  const mState=await api('getroomstate',{playerToken:'token-dan-000',name:'Dan',code:m.code});
+  assert.equal(mState.status,'playing');assert.equal(mState.players[1].name,'Eve');
+  // Carol's private room is still waiting and joinable by code.
+  const privState=await api('getroomstate',{playerToken:'token-carol-789',name:'Carol',code:priv.code});
+  assert.equal(privState.status,'waiting');assert.equal(privState.matchmaking,'private');
+  const privJoined=await api('joinroom',{playerToken:'token-frank-222',name:'Frank',code:priv.code});
+  assert.equal(privJoined.status,'playing');assert.equal(privJoined.code,priv.code);
+  // Simultaneous taps must not create two separate waiting rooms.
+  const [g1,g2]=await Promise.all([
+    api('findmatch',{playerToken:'token-gina-333',name:'Gina',dealOption:1}),
+    api('findmatch',{playerToken:'token-hank-444',name:'Hank',dealOption:1})]);
+  assert.equal(g1.code,g2.code,'simultaneous findmatch taps share one room');
+  assert.ok([g1,g2].some(r=>r.matched===true&&r.status==='playing'));
+  console.log('matchmaking ok: two findmatch phones matched, private room untouched');
   prof=await api('updateprofile',{...A,avatarPhoto:null});
   assert.equal(prof.profile.avatarPhoto,null,'photo removed');
   const page=await (await fetch(BASE+'/')).text();assert.ok(page.includes('KAZINO'));
   assert.ok(page.includes('id="photofile"')&&page.includes('choosePhoto'),'photo picker in client');
+  assert.ok(page.includes('id="createroom"')&&page.includes('createRoom'),'private room button in client');
+  assert.ok(page.includes("mode==='online'){try{room=await api('findmatch'"),'An liy start uses random matchmaking');
   console.log('photo save/read/leaderboard/remove ok');
   console.log('client served');
   console.log('E2E OK');

@@ -58,8 +58,9 @@ this repo):
    `DATABASE_URL` automatically.
 3. Wait for the deploy, then open `https://kazino-online.onrender.com`
    (exact URL shown in Render) and check `/health` returns `{"ok":true,...}`.
-4. Share that link: anyone can open it, pick **An liy**, create a room and
-   send the 6-letter code, or tap random opponent.
+4. Share that link: anyone can open it, pick **An liy** and tap
+   **▶ Kòmanse** for random matchmaking, or tap **Kreye chanm ak kòd**
+   and send the 6-letter code for a private game.
 
 Free-tier caveats (same as Mòpyon): service sleeps after 15 min idle
 (~30–60 s cold start); free Postgres expires after ~30–90 days, so profiles
