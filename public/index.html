@@ -407,7 +407,7 @@ $('photofile').onchange=async()=>{
  }catch(e){msg(e.message||t('photoError'));}
 };
 $('theme').onchange=()=>document.body.style.background=$('theme').value;
-$('name').onchange=()=>localStorage.kazinoName=$('name').value;
+$('name').onchange=async()=>{localStorage.kazinoName=$('name').value.trim();try{profile=(await api('updateprofile')).profile;renderProfile();render();}catch(e){}};
 for(let v=2;v<=14;v++){const o=document.createElement('option');o.value=v;o.textContent=v;$('declared').appendChild(o);}
 function syncChoiceButtons(){
  document.querySelectorAll('.deal-option').forEach(b=>{const on=b.dataset.deal===$('deal').value;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on);});
