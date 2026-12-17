@@ -159,6 +159,84 @@ label{display:block;margin:8px 0}
  .action-row button{font-size:13px}
  .bar small{display:none}
 }
+
+/* One-screen home/menu: viewport-height-aware compaction.
+   Scoped to the visible play menu so game/profile/rules can still scroll. */
+body:has(#tab-play:not(.hidden) #menu:not(.hidden)){
+ height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;
+ padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:8px}
+body:has(#tab-play:not(.hidden) #menu:not(.hidden)) header{padding:2px 48px 4px}
+body:has(#tab-play:not(.hidden) #menu:not(.hidden)) h1{font-size:clamp(28px,5.2dvh,42px)}
+body:has(#tab-play:not(.hidden) #menu:not(.hidden)) .tabs button{padding:5px 3px;font-size:12.5px}
+body:has(#tab-play:not(.hidden) #menu:not(.hidden)) .tabs button:before{font-size:14px;line-height:1}
+body:has(#tab-play:not(.hidden) #menu:not(.hidden)) #msg{min-height:0;margin:2px 0 0;font-size:13px;line-height:1.15}
+body:has(#tab-play:not(.hidden) #menu:not(.hidden)) #tab-play{flex:1;min-height:0}
+#menu{display:flex;flex-direction:column;height:100%;min-height:0}
+#menu .hero{flex:0 1 clamp(76px,14dvh,126px);height:clamp(76px,14dvh,126px);margin:2px 2px 7px;border-width:9px}
+#menu .hero .hero-title{top:8px;font-size:13px}
+#menu .mini-card{width:34px;height:49px;padding:3px;font-size:12px}
+#menu .mini-card small{font-size:17px;margin-top:1px}
+#menu .mini-card.a{bottom:9px;transform:translateX(-68px) rotate(-17deg)}
+#menu .mini-card.b{bottom:15px;transform:translateX(-38px) rotate(-6deg)}
+#menu .mini-card.c{bottom:15px;transform:translateX(2px) rotate(6deg)}
+#menu .mini-card.d{bottom:9px;transform:translateX(36px) rotate(17deg)}
+#menu .hero .back1{left:24px;top:34px;width:30px;height:43px}
+#menu .hero .back2{right:24px;top:34px;width:30px;height:43px}
+#menu .chip{width:28px;height:28px;font-size:12px;border-width:3px}
+#menu .hero .chip1{left:52px;bottom:14px}
+#menu .hero .chip2{right:52px;bottom:14px}
+#menu .hero .chip3{right:76px;bottom:34px;width:23px;height:23px}
+#menu .setup{display:grid;grid-template-columns:86px 1fr;gap:7px 9px;align-items:center;padding:9px 11px;margin:0}
+#menu .setup>label{grid-column:1/-1;display:grid;grid-template-columns:52px 1fr;align-items:center;gap:9px;margin:0}
+#menu .setup-label{margin:0;font-size:14px}
+#menu #name{padding:8px 10px}
+#menu .deal-grid{margin:0;gap:7px}
+#menu .deal-option{min-height:62px;padding:6px 5px}
+#menu .deal-diagram{min-height:27px;margin-bottom:2px}
+#menu .diagram-card{width:19px;height:27px;font-size:13px}
+#menu .deal-option b{font-size:15px;line-height:1.1}
+#menu .deal-option small{font-size:11px}
+#menu .level-row{grid-column:1/-1;margin:0;gap:9px}
+#menu .level-option{padding:5px 4px;font-size:15px}
+#menu .level-option small{display:inline;margin:0 0 0 3px}
+#menu .modes{flex:1;min-height:0;margin-top:8px;gap:7px;grid-template-rows:1.25fr .8fr .8fr}
+#menu .modes:has(.mode.sel[data-mode="local"]){grid-template-rows:.8fr 1.25fr .8fr}
+#menu .modes:has(.mode.sel[data-mode="online"]){grid-template-rows:.8fr .8fr 1.25fr}
+#menu .mode{min-height:0;padding:8px 10px 8px 96px;border-radius:18px}
+#menu .mode:before{left:-18px;width:96px;height:64px;border-width:6px}
+#menu .mode .scene{left:8px;font-size:30px}
+#menu .mode .scene-cards{left:45px;top:12px;font-size:20px}
+#menu .mode .mode-name{font-size:19px}
+#menu .mode .mode-sub{font-size:11px;margin-top:1px}
+#menu .mode .start{margin-top:6px;padding:8px 24px;font-size:15px}
+/* Online controls stay on the same screen by shrinking hero/setup a little. */
+#menu:has(#onlinepanel:not(.hidden)) .hero{flex-basis:54px;height:54px}
+#menu:has(#onlinepanel:not(.hidden)) .deal-option{min-height:46px}
+#menu:has(#onlinepanel:not(.hidden)) .deal-diagram{display:none}
+#onlinepanel{margin:7px 0 0;padding:8px}
+#onlinepanel .row{grid-template-columns:1.15fr .9fr .75fr;gap:6px}
+#onlinepanel #random{grid-column:auto}
+#onlinepanel button,#onlinepanel input{padding:8px 6px;font-size:14px}
+#roominfo{margin:4px 0 0}
+#roominfo:empty{display:none}
+.room-tiles{margin:5px 0 0}
+.room-tile{width:30px;height:36px;font-size:18px}
+@media(max-height:760px){
+ #menu .hero{flex-basis:68px;height:68px}
+ #menu .setup{gap:5px 8px;padding:7px 9px}
+ #menu .deal-option{min-height:54px}
+ #menu .deal-diagram{min-height:20px}
+ #menu .diagram-card{width:16px;height:22px;font-size:11px}
+ #menu .mode .mode-name{font-size:17px}
+ #menu .mode .mode-sub{display:none}
+ #menu .mode .start{margin-top:4px;padding:6px 20px}
+ #menu:has(#onlinepanel:not(.hidden)) .hero{flex-basis:42px;height:42px}
+}
+@media(min-height:861px){
+ #menu .hero{flex-basis:138px;height:138px}
+ #menu .deal-option{min-height:72px}
+ #menu .mode .mode-name{font-size:21px}
+}
 </style></head><body>
 <header><button class="house hidden" id="house" title="Menu">⌂</button><h1>🂡 KAZINO</h1><span id="clock"></span></header>
 <nav class="tabs">
