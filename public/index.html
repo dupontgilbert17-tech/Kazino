@@ -336,8 +336,24 @@ function render(){
  const hd=$('hand');hd.innerHTML='';
  const myHand=game.hands[seat]||[];
  myHand.filter(Boolean).forEach(c=>hd.appendChild(cardEl(c,selCard===c.id,()=>{selCard=selCard===c.id?null:c.id;render();})));
+ syncParye();
 }
 function toggleTable(id){selTable.has(id)?selTable.delete(id):selTable.add(id);render();}
+function rankValue(rank,aceHigh){return rank==='A'?(aceHigh?14:1):rank==='J'?11:rank==='Q'?12:rank==='K'?13:Number(rank);}
+function paryeValue(){
+ if(!game||!selCard||selTable.size!==1)return null;
+ const hand=(game.hands[seat]||[]).find(c=>c&&c.id===selCard);
+ const target=game.table.find(x=>selTable.has(x.id));
+ if(!hand||!target)return null;
+ if(target.kind==='build')return hand.rank==='A'?target.value+1:target.value;
+ if(target.card.rank===hand.rank)return rankValue(hand.rank,true);
+ return rankValue(target.card.rank,false)+rankValue(hand.rank,false);
+}
+function syncParye(){
+ const v=paryeValue();
+ if(v&&v>=2&&v<=14)$('declared').value=String(v);
+ $('parye').textContent=t('parye')+(v&&v<=14?' '+v:'');
+}
 async function doMove(move){
  try{
   if(mode==='online'){room=await api('makemove',{code:room.code,move});syncRoom();}
@@ -354,7 +370,7 @@ $('passok').onclick=()=>{seat=game.turn;passPending=false;$('pass').classList.ad
 function needCard(){if(!selCard){msg('⚠');return false;}return true;}
 $('capture').onclick=()=>needCard()&&doMove({type:'capture',cardId:selCard,tableIds:[...selTable]});
 $('trail').onclick=()=>needCard()&&doMove({type:'trail',cardId:selCard,tableIds:[]});
-$('parye').onclick=()=>needCard()&&doMove({type:'parye',cardId:selCard,tableIds:[...selTable],declaredValue:Number($('declared').value)});
+$('parye').onclick=()=>{if(!needCard())return;if(selTable.size!==1){msg(lang==='ht'?'Chwazi yon sèl kat atè pou parye a.':'Select exactly one table card.');return;}const v=paryeValue();if(v)$('declared').value=String(v);doMove({type:'parye',cardId:selCard,tableIds:[...selTable],declaredValue:Number($('declared').value)});};
 $('draw').onclick=async()=>{try{room=await api(room.drawOfferBy===1-seat?'acceptdraw':'offerdraw',{code:room.code});syncRoom();}catch(e){msg(e.message);}};
 $('rematch').onclick=async()=>{try{room=await api('requestrematch',{code:room.code});syncRoom();}catch(e){msg(e.message);}};
 $('sendchat').onclick=async()=>{const text=$('chattext').value.trim();if(!text)return;try{room=await api('sendchat',{code:room.code,text});$('chattext').value='';syncRoom();}catch(e){msg(e.message);}};
