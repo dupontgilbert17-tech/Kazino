@@ -84,3 +84,25 @@ test('equal card reinforces and locks build against later ace transform',()=>{
  cap=L.applyMove(cap,1,{type:'capture',cardId:'10♦',tableIds:['t0']});
  assert.equal(cap.captured[1].length,4);
 });
+
+test('ace in hand captures loose ace; any card transforms opponent build 8+2=10',()=>{
+ const C=(rank,suit)=>({id:rank+suit,rank,suit});
+ // Ha screenshot 1: A♣ in hand takes A♥ on table (9s stay)
+ let st=state([[C('A','♣'),C('K','♦')],[C('3','♠')]], [C('9','♥'),C('9','♦'),C('A','♥')]);
+ let out=L.applyMove(st,0,{type:'capture',cardId:'A♣',tableIds:['t2']});
+ assert.equal(out.captured[0].length,2);assert.equal(out.table.length,2);
+ // Ha screenshot 2: opponent build 8 (5+3), play 2 keeping 10 -> build becomes 10, owner flips
+ const build={id:'t0',kind:'build',cards:[C('5','♣'),C('3','♦')],value:8,owner:1,pair:false,locked:false};
+ st=state([[C('2','♦'),C('10','♦'),C('A','♦')],[C('4','♠')]], [build,C('9','♣'),C('K','♠')]);
+ out=L.applyMove(st,0,{type:'parye',cardId:'2♦',tableIds:['t0'],declaredValue:10});
+ const b=out.table.find(t=>t.id==='t0');
+ assert.equal(b.value,10);assert.equal(b.owner,0);assert.equal(b.cards.length,3);assert.equal(b.locked,false);
+ // owner still cannot transform own build with a 2
+ const own={...build,owner:0};
+ st=state([[C('2','♦'),C('10','♦')],[C('4','♠')]], [own]);
+ assert.throws(()=>L.applyMove(st,0,{type:'parye',cardId:'2♦',tableIds:['t0'],declaredValue:10}));
+ // locked build still cannot be transformed by a 2
+ const locked={...build,locked:true};
+ st=state([[C('2','♦'),C('10','♦')],[C('4','♠')]], [locked]);
+ assert.throws(()=>L.applyMove(st,0,{type:'parye',cardId:'2♦',tableIds:['t0'],declaredValue:10}));
+});

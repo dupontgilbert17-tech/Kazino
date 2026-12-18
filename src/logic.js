@@ -58,7 +58,10 @@
       if(!sel.length) throw err('BAD_MOVE','Select cards to capture');
       const builds=sel.filter(t=>t.kind==='build'), loose=sel.filter(t=>t.kind==='card');
       if(builds.some(b=>b.value!==hv)) throw err('BAD_CAPTURE','Build value must match your card');
-      if(loose.length && !canPartition(loose.map(t=>t.card),hv)) throw err('BAD_CAPTURE','Selected cards do not make your card value');
+      // An ace in hand (14) also captures a loose ace on the table by matching rank.
+      const looseCards=loose.map(t=>t.card);
+      const aceMatch=card.rank==='A'&&looseCards.length>0&&looseCards.every(c=>c.rank==='A');
+      if(loose.length && !aceMatch && !canPartition(looseCards,hv)) throw err('BAD_CAPTURE','Selected cards do not make your card value');
       hand.splice(idx,1);
       const taken=[card]; for(const t of sel){ if(t.kind==='card') taken.push(t.card); else taken.push(...t.cards); }
       st.captured[player].push(...taken); st.lastCapture=player;
@@ -84,8 +87,7 @@
         if(target.owner===player&&hv!==target.value) throw err('BAD_PARYE','You cannot raise your own build');
         let value;
         if(hv===target.value) value=target.value;              // equal card keeps value (10+10 stays 10, 12+Q stays 12)
-        else if(card.rank==='A') value=target.value+1;          // opponent ace transforms/raises by 1
-        else throw err('BAD_PARYE','Only an ace or an equal card can transform a build');
+        else value=target.value+tableValue(card);               // opponent transforms with any card: 8+2 becomes 10, ace adds 1
         if(declared!==value||value>14) throw err('BAD_PARYE','Declared value does not match');
         build={...target,cards:[...target.cards,card],value,owner:player,locked:!!target.locked||hv===target.value}; // equal card reinforces and locks against later ace transform
       }
@@ -145,7 +147,8 @@
         }
         if(best){ groups.push(best); best.forEach(t=>used.add(t.id)); changed=true; }
       }
-      const looseSel=groups.flat();
+      let looseSel=groups.flat();
+      if(card.rank==='A'){ const aces=loose.filter(t=>t.card.rank==='A'&&!looseSel.includes(t)); looseSel=[...looseSel,...aces]; }
       if(looseSel.length||builds.length){
         const ids=[...looseSel.map(t=>t.id),...builds.map(t=>t.id)];
         const count=1+looseSel.length+builds.reduce((a,b)=>a+b.cards.length,0);
